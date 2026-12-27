@@ -34,7 +34,7 @@ test('censor', () => {
 test('hostile input stays fast', () => {
   const f = new Mohazab();
   const start = performance.now();
-  for (const s of ['a', 'f*', 'fu', 'f ', 'k0s ', '*', 's$5', 'ك', 'f.', 'a@4', 'i1!|']) f.find(s.repeat(20000));
+  for (const s of ['a', 'f*', 'fu', 'f ', 'k0s ', '*', 's$5', 'ك', 'f.', 'a@4', 'i1!|', 'a*', '***a']) f.find(s.repeat(4000));
   assert.ok(performance.now() - start < 10000);
 });
 

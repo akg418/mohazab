@@ -95,7 +95,7 @@ On 823 attacks written without seeing the results, the build of that day caught 
 
 ## Limits
 
-- It is slower than simpler filters: about 3 MB/s in Node, less on hostile input. Cap the length of untrusted text (the HTTP server stops at 256 KB).
+- It is slower than simpler filters: about 3 MB/s in Node on normal text, and up to about 45 µs per character on hostile input such as `***a***a`. Time grows linearly. Cap the length of untrusted text (the HTTP server stops at 256 KB).
 
 - Word matching has no understanding of context or intent. Use human review or a model for harassment, threats and sarcasm.
 - Lists for Arabic and English are the deepest. Smaller languages have short lists that native speakers have not reviewed yet: [help is welcome](CONTRIBUTING.md).

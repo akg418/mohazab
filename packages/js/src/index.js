@@ -366,7 +366,9 @@ export class Mohazab {
         if (st.native && st.wild < MAX_WILD
           && (WILD.includes(c) || cp(c) >= 0x1f000 || (weak && (twin ? st.lastWild : st.wild === 0)))) {
           const vowels = weak && !twin && u.run === i + 1;
-          for (const ch of node.next.keys()) {
+          for (const [ch, child] of node.next) {
+            // Skip branches that the next letter cannot continue.
+            if (after?.w && after.c !== ch && !ALTS.get(after.c)?.includes(ch) && !child.next.has(SPACE) && !opens(child, after.c)) continue;
             if (ch !== SPACE && (!vowels || 'aeiou'.includes(ch))) step(ch, { wild: st.wild + 1, lastWild: true });
           }
         }

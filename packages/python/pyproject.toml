@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Multilingual, evasion-resistant profanity filter. 50 languages, strong Arabic and Arabizi support."
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 keywords = ["profanity", "filter", "moderation", "arabic", "django", "fastapi"]
 
 [project.urls]

@@ -367,7 +367,11 @@ class Mohazab:
                 if native and wild < _MAX_WILD and (
                         c in _WILD or c >= "\U0001f000" or (weak and (last_w if twin else wild == 0))):
                     vowel_only = weak and not twin and u.run == i + 1
+                    after = units[i + 1] if i + 1 < n and units[i + 1].w else None
                     for ch, child in nxt.items():
+                        # Skip branches that the next letter cannot continue.
+                        if after and after.c != ch and ch not in _ALTS.get(after.c, "") \
+                                and _SPACE not in child.next and not _opens(child, after.c): continue
                         if ch != _SPACE and (not vowel_only or ch in "aeiou"):
                             walk(child, i + 1, ch, (native, digits, wild + 1, seps, seg + 1, blank, multi, short, letters, edge_d, False, True) + tail, depth + 1)
                 j, bl = i, blank
