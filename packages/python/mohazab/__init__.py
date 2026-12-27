@@ -446,7 +446,7 @@ class Mohazab:
                     i += 1
                     if units[to].c != word[i % period]: return 0
                 to += 1
-            return to if i > last and (i - last) % period == 0 else 0
+            return to if i - last >= period else 0  # the last repeat may be cut short
 
         def worse(e, to):
             if not best: return False

@@ -462,7 +462,7 @@ export class Mohazab {
       for (; !edge(units, k - 1, k); k++) {
         if (units[k].c !== units[k - 1].c && units[k].c !== word[++i % period]) return 0;
       }
-      return i > last && (i - last) % period === 0 ? k : 0;
+      return i - last >= period ? k : 0; // the last repeat may be cut short
     };
     const worse = (e, to) => best && (to < best.b || (to === best.b && (e.severity < best.entry.severity
       || (e.severity === best.entry.severity && e.order >= best.entry.order))));

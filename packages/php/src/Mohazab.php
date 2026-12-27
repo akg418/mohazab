@@ -720,7 +720,7 @@ final class Mohazab
                 return 0;
             }
         }
-        return $i > $last && ($i - $last) % $period === 0 ? $to : 0;
+        return $i - $last >= $period ? $to : 0; // the last repeat may be cut short
     }
 
     /** @param array<string, mixed> $e */

@@ -908,7 +908,7 @@ func (m *matcher) repeated(to int) int {
 			}
 		}
 	}
-	if i > last && (i-last)%period == 0 {
+	if i-last >= period { // the last repeat may be cut short
 		return to
 	}
 	return 0

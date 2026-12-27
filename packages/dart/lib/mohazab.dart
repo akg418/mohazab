@@ -608,7 +608,7 @@ class _Matcher {
     for (; !_edge(u, to - 1, to); to++) {
       if (u[to].c != u[to - 1].c && u[to].c != word[++i % period]) return 0;
     }
-    return i > last && (i - last) % period == 0 ? to : 0;
+    return i - last >= period ? to : 0; // the last repeat may be cut short
   }
 
   bool _worse(_Entry e, int to) {
