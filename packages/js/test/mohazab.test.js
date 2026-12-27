@@ -49,4 +49,8 @@ test('express middleware', () => {
   assert.equal(run({}, { a: { b: ['fuck'] } }).res.statusCode, 422);
   assert.equal(run({ mode: 'censor' }, { a: 'fuck' }).req.body.a, '****');
   assert.equal(run({ fields: ['title'] }, { a: 'fuck' }).nexted, true);
+  const secrets = { user: { password: 'shit 1', newPassword: 'shit' }, accessToken: 'shit', api_key: ['shit'] };
+  assert.deepEqual(run({ mode: 'censor' }, structuredClone(secrets)).req.body, secrets);
+  assert.equal(run({}, structuredClone(secrets)).nexted, true);
+  assert.equal(run({ mode: 'censor' }, { passage: 'shit' }).req.body.passage, '****');
 });

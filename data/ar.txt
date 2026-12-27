@@ -2,6 +2,15 @@ name: Arabic (MSA, Egyptian, Levantine, Gulf, Maghrebi, Arabizi)
 prefixes: ال و ف ب ل يا وال بال لل ه يال هال وب
 suffixes: ه ها ك كم هم ين ات ي نا كو ج كن
 [3]
+راك زامل
+{rak,nik,nta} zamel
+{انت,انتا,ده,دا,واحد} قواد
+يا {ابن ,}القواد
+{يا,انت,انتا,ده,ولد} {زامل,الزامل}
+يا زوامل
+ya zamel
+weld zamel
+{انت,انتا,انتو,ده,دا,واحد,ابن,اكبر,حته} خول
 يالمنيك
 هالمنيك
 يالمخنث
@@ -32,7 +41,6 @@ hanik mayteenak
 نيك {روحك,دينك}
 وجه الزب
 زب{ك,ي} في
-القواد
 {ا,7a,ha,be,by,bey,bi,ye,y,hay,hat,te,t,bet,m}neek{sh,ak,ek,ha,o,ny,ni,}
 {a,ha,7a,be,by,bi,yi,y}nik{ak,ek,ha,ny,ni,sh}
 {ha,a,}n{e,i,ee}k {nafsak,omak,ommak,okhtak,o5tak,d{een,in} om{m,}ak}
@@ -181,7 +189,7 @@ qlawi
 يا قحبه
 ولد الحرام
 بنت الحرام
-ازامل
+~ازامل
 طبون {مك,امك,يماك}
 حتشون مك
 ترمه مك
@@ -258,7 +266,7 @@ a{y,}{y,}r{e,i,eh} {b,f}{i,ee}k
 eyre fik
 ayri b emmak
 telhas tizi
-zamel
+~zamel
 t{a,}b{b,}{o,ou}n {mok,yemmak,yemak}
 9lawi
 qlawi {3lik,lik}
@@ -351,8 +359,8 @@ mayboun
 كحبه
 كسخت
 عير بيك
-زامل
-زوامل
+~زامل
+~زوامل
 نيكمك
 نيك مك
 ديوث
@@ -578,6 +586,12 @@ ya wes5a
 تافه
 متخلف
 [allow]
+خول ال*
+=خوّل
+=خَوَّل
+=خوَّل
+3ars {a5oya,akhoya,a5ty,okhty,sa7by,so7aby,el 3arosa}
+mabrook 3ars
 الكسمه
 كسمه {الفستان,البنطلون,الهدوم}
 البزاز

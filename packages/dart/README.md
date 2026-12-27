@@ -1,7 +1,7 @@
 # mohazab · مهذّب
 
 A profanity filter for every stack: one word list, one algorithm, native packages.
-50 languages, with first-class Arabic (Egyptian, Gulf, Levantine, Maghrebi) and Arabizi. Zero runtime dependencies.
+Deepest in Arabic (Egyptian, Gulf, Levantine, Maghrebi), Arabizi and English, with smaller lists for 48 more languages ([coverage](#coverage)). Zero runtime dependencies.
 
 ```js
 import { check, censor } from 'mohazab';
@@ -51,6 +51,16 @@ const filter = new Mohazab({
 
 Build one filter and reuse it. **Pick `languages` when you know them:** some words are innocent in one language and rude in another, so those are off unless you choose the language.
 
+**Recommended start:** the defaults are strict (every language, mild insults included). For most apps:
+
+```js
+const filter = new Mohazab({ languages: ['ar', 'en'], minSeverity: 2 });
+```
+
+Log matches without blocking for a week or two, add your false positives to `allow`, then enforce. Do not ban users automatically on a match alone.
+
+The Express middleware skips passwords, tokens and similar keys. Pass `fields` to check only the ones you want.
+
 ### Quran mode
 
 Some words are insults today but also occur in the Quran. They are blocked by default. With `quran: true` they pass **only** when written with their exact Quranic vocalisation:
@@ -93,12 +103,23 @@ Examples here are mild on purpose. Files in `data/`, `spec/` and `benchmark/` co
 
 On 823 attacks written without seeing the results, the build of that day caught 81% and wrongly flagged 2.3% of 526 tricky innocent sentences. The misses were then fixed and added to the test suite, so expect a rate nearer 81% than 100% on new, deliberate evasion.
 
+## Coverage
+
+Entries per language, after expanding spelling variants. No list has had a full native-speaker review yet: [help is welcome](https://github.com/akg418/mohazab/blob/main/CONTRIBUTING.md).
+
+| Level | Languages |
+|---|---|
+| Deep (300+) | `ar`, `en` |
+| Medium (60 to 299) | `hi`, `ru`, `es`, `fr`, `fa`, `zh`, `de`, `tr`, `pl`, `ko`, `pt`, `it`, `hr` |
+| Basic (25 to 59) | `el`, `ja`, `id`, `cs`, `bn`, `ur`, `uk`, `hu`, `ro`, `he`, `nl`, `sv`, `fil`, `vi`, `bg`, `fi`, `no` |
+| Starter (under 25) | `sk`, `ta`, `lt`, `ms`, `pa`, `th`, `da`, `sw`, `mr`, `sq`, `te`, `az`, `ca`, `et`, `hy`, `ka`, `lv`, `am` |
+
 ## Limits
 
 - It is slower than simpler filters: about 3 MB/s in Node on normal text, and up to about 45 µs per character on hostile input such as `***a***a`. Time grows linearly. Cap the length of untrusted text (the HTTP server stops at 256 KB).
 
 - Word matching has no understanding of context or intent. Use human review or a model for harassment, threats and sarcasm.
-- Lists for Arabic and English are the deepest. Smaller languages have short lists that native speakers have not reviewed yet: [help is welcome](https://github.com/akg418/mohazab/blob/main/CONTRIBUTING.md).
+- Some words have an innocent twin that only context can separate, such as an Arabizi insult that also means "wedding" in some dialects. Use `allow` if it matters to you.
 - Always check on the server. Client-side checks are only for UX.
 
 ## How it works

@@ -1,7 +1,7 @@
 import type { Mohazab, Options } from './index.js';
 export interface MiddlewareOptions extends Options {
   mode?: 'reject' | 'censor';
-  /** Only check these body keys. Default: every string. */
+  /** Only check these body keys. Default: every string except passwords, tokens and similar secrets. */
   fields?: string[];
   filter?: Mohazab;
 }
