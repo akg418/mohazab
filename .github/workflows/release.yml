@@ -36,8 +36,18 @@ jobs:
           push: true
           platforms: linux/amd64,linux/arm64
           tags: ghcr.io/${{ github.repository }}:latest,ghcr.io/${{ github.repository }}:${{ github.ref_name }}
-  pub:
+  pub-check: # skip pub.dev when this version is already there
     if: vars.PUB_TRUSTED == 'true'
+    runs-on: ubuntu-latest
+    outputs: { needed: '${{ steps.v.outputs.needed }}' }
+    steps:
+      - id: v
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://pub.dev/api/packages/mohazab/versions/${GITHUB_REF_NAME#v}")
+          [ "$code" = 200 ] && echo needed=false >> "$GITHUB_OUTPUT" || echo needed=true >> "$GITHUB_OUTPUT"
+  pub:
+    needs: pub-check
+    if: needs.pub-check.outputs.needed == 'true'
     uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
     with: { working-directory: packages/dart }
     permissions: { id-token: write }
