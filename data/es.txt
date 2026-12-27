@@ -1,6 +1,7 @@
 name: Spanish
 suffixes: s es
 [3]
+negrata{s,}
 chinguen a su madre
 chinga {a ,}{tu,su} madre
 chinguen
@@ -52,6 +53,10 @@ maricones
 ~marica
 sudaca
 [2]
+subnormal
+subnormales
+~retrasado
+lameculos
 gilipolleces
 =coñazo
 putazo

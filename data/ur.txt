@@ -1,5 +1,17 @@
 name: Urdu
 [3]
+rundi
+randiyo
+randiyan
+bharw{e,a,ay,i}
+~gashti
+~phudi
+bosdk
+gand {mara,mein,me}
+kanjari
+halala ki paidaish
+haram ki aulad
+teri {maa,behen,bhen} ki
 {تیری,تیرے} {ماں,بہن} کی چوت
 چوت
 teri maa ki
@@ -33,6 +45,16 @@ phuddi
 kanjar
 kanjri
 [2]
+kutt{ay,ey}
+~kutta
+kutiya
+~khanzeer
+be{ghair,gair}at
+beghairt
+begherat
+kameena
+~dalla
+lanati
 کتے کا بچہ
 کتے کے بچے
 ~کتے

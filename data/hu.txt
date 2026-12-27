@@ -41,3 +41,5 @@ anyad
 hulye
 barom
 [allow]
+buzzi
+buzzi unicem

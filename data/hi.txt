@@ -1,5 +1,9 @@
 name: Hindi (Devanagari and romanized)
 [3]
+भड़वे
+भडवे
+bhadve
+lawde
 {teri ,}maa cho{d,dunga}
 maa chod
 {behen,bhen,maa} ke {laude,lode,lawde}
@@ -107,6 +111,10 @@ jhant
 bhadwa
 bhadwe
 [2]
+सुअर की औलाद
+सूअर की औलाद
+~saale
+~saala
 टट्टी खा
 कुत्ते कमीने
 हरामी

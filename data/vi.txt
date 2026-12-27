@@ -24,7 +24,7 @@ lon me may
 ~vcl
 ~vkl
 dcm
-dmm
+~dmm
 clgt
 [2]
 =đồ chó

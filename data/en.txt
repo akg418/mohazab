@@ -1,6 +1,26 @@
 name: English
 suffixes: s z es
 [3]
+nicca{s,}
+nigguh{s,}
+niglet{s,}
+negress
+muzzie{s,}
+muzrat{s,}
+mudshark{s,}
+mudslime{s,}
+shitskin{s,}
+sheboon{s,}
+sandnigger*
+jigaboo{s,}
+spics
+~spic
+camel jocke{y,ys}
+porch monkey{s,}
+zipperhead{s,}
+rapefugee*
+ching chong
+~nigs
 f0ck
 f4ck
 {f,ff}uk you
@@ -72,6 +92,16 @@ pakis
 beaner
 retarded
 [2]
+{these,you,them,dirty} hoes
+{that,this,a,you} hoe
+~hoe
+~hoes
+thot
+thots
+scumbag{s,}
+white trash
+cuck
+cucks
 shit{stain,brain,lord,bird,heel,house,list,faced,hawk,kicker}*
 dick{hole,sucker,sucking,less,nose,weasel}*
 cock{gobbler,block,womble,sleeve,smoker}*
@@ -108,7 +138,7 @@ skank
 skanks
 skanky
 jizzed
-jism
+~jism
 pussyhole
 pussee
 clit
@@ -152,7 +182,6 @@ shitface*
 shitshow*
 shitbag*
 shitpost*
-shitstorm*
 batshit
 dipshit*
 chickenshit
@@ -243,6 +272,9 @@ idiotic
 dumbfuck*
 boob
 [allow]
+assess
+garden hoe
+a hoe and
 shiite*
 bitche
 {uncle,mr,my friend} dick

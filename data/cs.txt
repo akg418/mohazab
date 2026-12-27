@@ -36,7 +36,7 @@ hovno
 hovna
 prdel
 do prdele
-srat
+~srat
 nasrat
 posran*
 sracka

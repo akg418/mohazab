@@ -1,12 +1,16 @@
 name: Indonesian
 suffixes: mu nya
 [3]
+jablay
+pecun
+kampang
+~titit
 ngentot{in,an}
 ngewe
 diancuk
 asu kowe
 asu koe
-kimak
+~kimak
 bencong
 kntl
 bngst
@@ -29,6 +33,20 @@ pukimak
 ~perek
 jembut
 [2]
+dungu
+kunyuk
+bacot
+cocot
+bangsad
+bangke
+geblek
+dongo
+dongok
+bloon
+mampus
+taik
+bgst
+biadab
 goblog
 anjeng
 anjg

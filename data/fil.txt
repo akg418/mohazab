@@ -1,5 +1,7 @@
 name: Filipino / Tagalog
 [3]
+kingina
+king ina
 pakyu
 pak yu
 hindot
@@ -21,6 +23,9 @@ pokpok
 bayag
 jakol
 [2]
+bwiset
+kupal
+gagu
 gago
 gaga ka
 ulol
@@ -31,6 +36,7 @@ pakshet
 hayop ka
 bwisit
 [1]
+epal
 ~bobo
 ~tanga
 ~inutil

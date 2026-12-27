@@ -27,7 +27,7 @@ jeban*
 wyjeban*
 zajeban*
 jebie
-jebal
+~jebal
 jebany
 zjeb*
 pojeb*
@@ -56,6 +56,8 @@ pedaly
 jebaj
 spierdalaj
 [2]
+pieprzon*
+=dupę
 =fiut
 =fiuty
 {w,z} dupie
@@ -80,6 +82,9 @@ sukinsyn*
 cholera jasna
 ~debil
 [1]
+pajacu
+kretyn*
+idiotow
 ~idiota
 ~cholera
 [allow]

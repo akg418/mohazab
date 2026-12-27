@@ -1,6 +1,9 @@
 name: Italian
 suffixes: i
 [3]
+frocia
+ti inculo
+~inculo
 figlio di puttana
 figli di puttana
 puttana
@@ -17,6 +20,7 @@ dio porco
 porca madonna
 ~negro
 [2]
+~cagna
 fare in culo
 fanculo
 cagare
@@ -62,6 +66,10 @@ rompicoglioni
 ~scopare
 bocchino
 [1]
+feccia
+scemo
+imbecille
+idioti
 ~culo
 ~cretino
 ~deficiente

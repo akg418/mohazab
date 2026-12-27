@@ -1,6 +1,14 @@
 name: Turkish
 suffixes: lar ler
 [3]
+=amına
+kodumun*
+ananızı
+~amq
+~mk
+it soyu
+köpek soyu
+=götünü
 has{s,}iktir*
 siktigim*
 oruspu*
@@ -59,6 +67,7 @@ tassak
 got veren
 got lalesi
 [2]
+geri zekal{i,ı}
 =puşt
 =puştlar
 tassak gec*
@@ -74,7 +83,11 @@ gavat
 dalyarak
 =boktan
 [1]
+beyinsiz
+dangalak
+haysiyetsiz
 ~salak
 gerizekali
 aptal
 [allow]
+ibn e

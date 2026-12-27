@@ -1,6 +1,12 @@
 name: Portuguese
 suffixes: s
 [3]
+fudid{o,a,os,as}
+boquete
+cuzinho
+vtmnc
+~tmnc
+meu pau
 =vadia
 =vadias
 vai te foder
@@ -20,7 +26,7 @@ puta merda
 filho da puta
 filha da puta
 filhos da puta
-fdp
+~fdp
 puta
 puta que pariu
 pqp
@@ -39,6 +45,9 @@ buceta
 boceta
 cuzao
 [2]
+canalha{s,}
+~escroto
+~retardado
 p0rra
 caralho
 ~crl
@@ -64,6 +73,8 @@ punheteiro
 piroca
 cabrao
 [1]
+pilantra
+cala a boca
 ~cu
 ~foda
 babaca

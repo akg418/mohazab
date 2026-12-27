@@ -1,6 +1,7 @@
 name: French
 suffixes: s
 [3]
+sale {arabe,juif,noir,negre}
 nique ta grand mere
 {sale,fils de,grosse,la,une,espece de} pute
 niquez vous
@@ -41,6 +42,12 @@ youpin
 ~tg
 ta gueule
 [2]
+attarde
+attardes
+gros mongol
+marde
+~suce
+~baise
 merdeu{x,se}*
 {gros,sale,petit,pauvre} con
 connerie{s,}
@@ -89,6 +96,8 @@ trou du cul
 casse toi
 ferme ta gueule
 [1]
+raclure
+imbecile
 ~cul
 abruti
 ~cretin
