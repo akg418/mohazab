@@ -133,6 +133,14 @@ const styles = {
   vowels: (i, n, c) => 'aeiouاوي'.includes(FOLD.get(c) ?? c),
 };
 
+// Match state. Copied field by field: object spread is several times slower on Node 20.
+const LETTER = 0, DIGIT = 1, ALT_LETTER = 2, OTHER = 3, MASKED = 4; // how a letter was matched
+const copy = (s) => ({
+  native: s.native, digits: s.digits, wild: s.wild, seps: s.seps, seg: s.seg, first: s.first, hops: s.hops,
+  blank: s.blank, multi: s.multi, short: s.short, letters: s.letters,
+  edgeDigit: s.edgeDigit, lastDigit: s.lastDigit, lastWild: s.lastWild,
+});
+
 export class Mohazab {
   #root = newNode(); // words that must start at a word boundary
   #inside = newNode(); // *words* that may start anywhere
@@ -329,26 +337,41 @@ export class Mohazab {
       if (last !== SPACE) for (const e of node.entries) accept(e, i, st);
       if (i >= units.length || depth > 64) return;
       const u = units[i], c = u.c;
-      const step = (ch, change) => {
+      const step = (ch, how) => {
         const next = node.next.get(ch);
-        if (next) walk(next, i + 1, ch, { ...st, lastDigit: false, lastWild: false, seg: st.seg + 1, ...change }, depth + 1);
+        if (!next) return;
+        const s = copy(st);
+        s.seg++;
+        s.lastDigit = how === DIGIT;
+        s.lastWild = how === MASKED;
+        if (how === LETTER) s.native++;
+        else if (how === ALT_LETTER) s.letters = true;
+        else if (how === MASKED) s.wild++;
+        else if (how === DIGIT) {
+          s.digits++;
+          if (i === from) s.edgeDigit = true;
+        }
+        walk(next, i + 1, ch, s, depth + 1);
       };
       if (node.next.has(SPACE)) {
         let j = i;
         while (j < units.length && !units[j].w && j - i < 4) j++;
-        if (j > i || st.native) walk(node.next.get(SPACE), j, SPACE, { ...st, seg: 0 }, depth + 1);
+        if (j > i || st.native) {
+          const s = copy(st);
+          s.seg = 0;
+          walk(node.next.get(SPACE), j, SPACE, s, depth + 1);
+        }
       }
-      if (u.w && node.next.has(c)) step(c, { native: st.native + 1 });
+      if (u.w && node.next.has(c)) step(c, LETTER);
       const alt = ALTS.get(c);
       if (alt && !(INNER.includes(c) && (i === from || i + 1 >= units.length || !units[i + 1].w))) {
         for (const a of alt) {
           if (!node.next.has(a)) continue;
-          if (isDigit(c)) step(a, { digits: st.digits + 1, edgeDigit: st.edgeDigit || i === from, lastDigit: true });
-          else step(a, u.w ? { letters: true } : {});
+          step(a, isDigit(c) ? DIGIT : u.w ? ALT_LETTER : OTHER);
         }
       }
       const homo = HOMO.get(c);
-      if (homo) for (const a of homo) if (node.next.has(a)) step(a, {});
+      if (homo) for (const a of homo) if (node.next.has(a)) step(a, OTHER);
       if (i === from) return;
       // Stretched letters: craaap, c r a a a p
       if (c === last || (alt && alt.includes(last))) {
@@ -356,9 +379,17 @@ export class Mohazab {
           const total = u.run - i + 1;
           const joined = units[i - 1].c === c;
           if (joined || st.hops < MAX_HOPS) {
-            walk(node, u.run, last, { ...st, short: st.short || (total < 3 && joined), hops: st.hops + (joined ? 0 : 1) }, depth + 1);
+            const s = copy(st);
+            if (!joined) s.hops++;
+            else if (total < 3) s.short = true;
+            walk(node, u.run, last, s, depth + 1);
           }
-        } else if (st.hops < MAX_HOPS) walk(node, i + 1, last, { ...st, short: true, hops: st.hops + 1 }, depth + 1);
+        } else if (st.hops < MAX_HOPS) {
+          const s = copy(st);
+          s.short = true;
+          s.hops++;
+          walk(node, i + 1, last, s, depth + 1);
+        }
       }
       if (!u.w && last !== SPACE) {
         const after = units[i + 1];
@@ -369,14 +400,20 @@ export class Mohazab {
           for (const [ch, child] of node.next) {
             // Skip branches that the next letter cannot continue.
             if (after?.w && after.c !== ch && !ALTS.get(after.c)?.includes(ch) && !child.next.has(SPACE) && !opens(child, after.c)) continue;
-            if (ch !== SPACE && (!vowels || 'aeiou'.includes(ch))) step(ch, { wild: st.wild + 1, lastWild: true });
+            if (ch !== SPACE && (!vowels || 'aeiou'.includes(ch))) step(ch, MASKED);
           }
         }
         // Separated letters: c.r.a.p, c r a p
         let j = i, blank = st.blank;
         while (j < units.length && !units[j].w && (!ALTS.has(units[j].c) || INNER.includes(units[j].c)) && j - i < 4) blank = isBlank(units[j++].c) || blank;
         if (j > i && j < units.length) {
-          walk(node, j, last, { ...st, seps: st.seps + 1, blank, multi: st.multi || st.seg > 1, first: st.first || st.seg, seg: 0 }, depth + 1);
+          const s = copy(st);
+          s.seps++;
+          s.blank = blank;
+          if (st.seg > 1) s.multi = true;
+          if (!st.first) s.first = st.seg;
+          s.seg = 0;
+          walk(node, j, last, s, depth + 1);
         }
       }
     };
