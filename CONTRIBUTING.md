@@ -26,4 +26,6 @@ A word that is an insult today stays blocked even if it occurs in the Quran; its
 
 `scripts/merge-redteam.mjs` imports a batch of attacks (`{"bad": [], "ok": []}`) into the cases.
 
+The demo is in `site/`. To run it: `cp -r packages/js/src site/lib && python3 -m http.server -d site`.
+
 Algorithm changes start in `packages/js`, then go to every port.

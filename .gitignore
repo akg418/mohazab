@@ -7,3 +7,4 @@ dist/
 pubspec.lock
 vendor/
 composer.lock
+site/lib/

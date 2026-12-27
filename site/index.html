@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>مهذّب | mohazab</title>
+<meta name="description" content="Try mohazab, a profanity filter for 50 languages, deepest in Arabic, Arabizi and English. Runs in your browser.">
+<meta property="og:title" content="مهذّب | mohazab">
+<meta property="og:description" content="A profanity filter for 50 languages, deepest in Arabic, Arabizi and English. Try it in your browser.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1 lang="ar">مهذّب</h1>
+  <p data-t="intro"></p>
+  <nav>
+    <button type="button" id="lang"></button>
+    <a href="https://github.com/akg418/mohazab">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="sheet" aria-labelledby="write">
+    <div class="page">
+      <h2 id="write"><label for="text" data-t="write"></label></h2>
+      <div class="lines">
+        <div id="ink" aria-hidden="true"></div>
+        <textarea id="text" dir="auto" maxlength="20000" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      </div>
+      <div class="samples" role="group" data-label="samples" id="samples"></div>
+    </div>
+    <div class="margin">
+      <h2 data-t="notes"></h2>
+      <p id="summary" role="status"></p>
+      <ol id="notes"></ol>
+    </div>
+    <div class="after">
+      <h2 data-t="after"></h2>
+      <output id="censored" for="text" dir="auto"></output>
+      <p class="score"><span data-t="score"></span> <meter id="meter" min="0" max="1" value="0" data-label="score"></meter> <b id="score"></b></p>
+    </div>
+  </section>
+
+  <section class="setup">
+    <form id="options">
+      <h2 data-t="options"></h2>
+      <label><span data-t="languages"></span><select name="languages"></select></label>
+      <label><span data-t="severity"></span><select name="minSeverity"></select></label>
+      <label><span data-t="category"></span><select name="categories"></select></label>
+      <label><span data-t="mask"></span><select name="maskStyle"></select></label>
+      <label class="tick"><input type="checkbox" name="quran"><span data-t="quran"></span></label>
+      <label class="tick"><input type="checkbox" name="html"><span data-t="html"></span></label>
+    </form>
+    <div class="code">
+      <h2 data-t="code"></h2>
+      <label class="stack"><span data-t="stack"></span><select id="stack"></select></label>
+      <pre dir="ltr" tabindex="0"><code id="code"></code></pre>
+      <button type="button" id="copy" data-t="copy"></button>
+    </div>
+  </section>
+
+  <section class="help">
+    <h2 data-t="helpTitle"></h2>
+    <p data-t="help"></p>
+    <p><a id="report" target="_blank" rel="noopener" data-t="report"></a></p>
+  </section>
+</main>
+<noscript>This demo needs JavaScript. محتاج JavaScript عشان يشتغل.</noscript>
+</body>
+</html>

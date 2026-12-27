@@ -3,6 +3,8 @@
 A profanity filter for every stack: one word list, one algorithm, native packages.
 Deepest in Arabic (Egyptian, Gulf, Levantine, Maghrebi), Arabizi and English, with smaller lists for 48 more languages ([coverage](#coverage)). Zero runtime dependencies.
 
+**[Try it in your browser](https://akg418.github.io/mohazab/)**; your text is not sent anywhere.
+
 ```js
 import { check, censor } from 'mohazab';
 

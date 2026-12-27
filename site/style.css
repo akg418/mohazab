@@ -1,0 +1,82 @@
+/* An Egyptian school copybook: green cover, ruled page, red margin, and a red pen that corrects you. */
+@font-face { font-family: Ruqaa; src: url(fonts/ruqaa-arabic.woff2); font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: Ruqaa; src: url(fonts/ruqaa-latin.woff2); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F; }
+@font-face { font-family: Alexandria; src: url(fonts/alexandria-arabic.woff2); font-weight: 100 900; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+@font-face { font-family: Alexandria; src: url(fonts/alexandria-latin.woff2); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+2000-206F; }
+:root {
+  --cover: #17594a; --cover-deep: #0f4438; --paper: #fff; --rule: #c3d7ec; --ink: #1c2c66; --pen: #c4122f; --soft: #586391;
+  --line: 3rem;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--cover); color: var(--paper); font: 400 1rem/1.7 Alexandria, system-ui, sans-serif; padding: 1.5rem clamp(1rem, 4vw, 3rem) 4rem; }
+header, main { max-width: 74rem; margin-inline: auto; }
+h2 { font-size: 1rem; font-weight: 600; }
+a { color: inherit; text-underline-offset: .25em; }
+button, select, input { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+:focus-visible { outline: 3px solid #f2b632; outline-offset: 2px; }
+
+header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .5rem 2rem; padding-block: .5rem 1.75rem; }
+h1 { font: 700 clamp(4rem, 9vw, 6.5rem)/1.25 Ruqaa, serif; }
+header p { max-width: 34rem; font-size: 1.1rem; }
+nav { display: flex; gap: 1.25rem; align-items: center; }
+nav button { background: none; border: 0; padding: .25rem 0; text-decoration: underline; text-underline-offset: .25em; }
+
+.sheet { background: var(--paper); color: var(--ink); display: grid; grid-template-columns: minmax(13rem, 19rem) minmax(0, 1fr); border-radius: 3px; }
+.margin { grid-column: 1; grid-row: 1; border-inline-end: 2px solid var(--pen); padding: 1rem 1.25rem 1.5rem; }
+.page { grid-column: 2; grid-row: 1; min-width: 0; padding-block-start: 1rem; }
+.page h2, .samples, .after { padding-inline: 1.5rem; }
+.lines { position: relative; margin-block-start: .5rem; }
+#ink, #text { width: 100%; min-height: calc(var(--line) * 6); padding: 0 1.5rem; border: 0; font: 400 1.35rem/var(--line) Alexandria, system-ui, sans-serif; letter-spacing: 0; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; }
+#ink { background: repeating-linear-gradient(var(--paper) 0 calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px) var(--line)); }
+#text { position: absolute; inset: 0; height: 100%; resize: none; overflow: hidden; background: none; color: transparent; caret-color: var(--ink); }
+#text:focus-visible { outline-offset: -3px; }
+#text::selection { background: #1c2c6633; }
+/* The pen presses harder as severity rises. */
+mark { background: none; color: inherit; text-decoration: underline wavy var(--pen) 2px; text-underline-offset: .3em; }
+mark[data-s="2"] { text-decoration: line-through solid var(--pen) 3px; }
+mark[data-s="3"] { text-decoration: line-through double var(--pen) 3px; }
+mark.on { background: #fbdbe0; }
+
+.margin h2 { color: var(--pen); }
+#notes { list-style: none; padding: 0; color: var(--pen); }
+#notes li { padding-block: .6rem; }
+#notes b { display: block; font: 700 1.6rem/1.5 Ruqaa, serif; overflow-wrap: anywhere; }
+#notes span { display: block; font-size: .875rem; line-height: 1.6; }
+#summary { font-size: .95rem; }
+
+.samples { display: flex; flex-wrap: wrap; gap: .5rem; padding-block: 1rem 1.25rem; }
+.samples button { background: none; border: 1px solid var(--soft); border-radius: 2rem; padding: .2rem .9rem; font-size: .9rem; }
+.samples button:hover { background: #eaf1f8; }
+.after { grid-column: 1 / -1; border-block-start: 1px solid var(--rule); padding-block: 1.25rem 1.5rem; }
+#censored { display: block; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; text-align: start; font-size: 1.1rem; line-height: 1.9; min-height: 2rem; max-height: 16rem; overflow: auto; }
+.score { font-size: .9rem; margin-block-start: .75rem; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; }
+.score b { font-variant-numeric: tabular-nums; }
+meter { width: 9rem; height: 1rem; }
+meter::-webkit-meter-optimum-value { background: var(--ink); }
+meter::-moz-meter-bar { background: var(--ink); }
+
+.setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(1.5rem, 5vw, 4rem); padding-block-start: 3rem; }
+.setup h2, .help h2 { font-size: 1.35rem; margin-block-end: .75rem; }
+.setup label:not(.tick) { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: center; gap: 1rem; padding-block: .35rem; }
+select { width: 100%; background: var(--cover-deep); border: 1px solid #7fae9f; border-radius: 3px; padding: .45rem .6rem; }
+.tick { display: flex; gap: .75rem; align-items: baseline; padding-block: .4rem; }
+.tick input { accent-color: #f2b632; width: 1.1rem; height: 1.1rem; flex: none; translate: 0 .15rem; }
+pre { background: var(--cover-deep); border-radius: 3px; padding: 1rem 1.25rem; margin-block: .75rem; overflow-x: auto; text-align: left; font: 400 .9rem/1.7 ui-monospace, Menlo, Consolas, monospace; }
+#copy { background: var(--paper); color: var(--ink); border: 0; border-radius: 3px; padding: .5rem 1.25rem; font-weight: 600; }
+.help { max-width: 44rem; padding-block-start: 3rem; }
+.help p + p { margin-block-start: .5rem; }
+.help a { font-weight: 600; }
+
+@media (max-width: 52rem) {
+  header { grid-template-columns: 1fr auto; }
+  header p { grid-column: 1 / -1; grid-row: 2; }
+  nav { grid-column: 2; }
+  .sheet, .setup { grid-template-columns: minmax(0, 1fr); }
+  .page, .margin, .after { grid-column: 1; grid-row: auto; }
+  .margin { border-inline-end: 0; border-block-start: 2px solid var(--pen); }
+  .page { order: -1; }
+  .page h2, .samples, .after, .margin { padding-inline: 1.1rem; }
+  #ink, #text { padding-inline: 1.1rem; font-size: 1.2rem; }
+}
+@media (max-width: 30rem) { .setup label:not(.tick) { grid-template-columns: minmax(0, 1fr); gap: .15rem; } }

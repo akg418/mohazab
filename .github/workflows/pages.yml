@@ -1,0 +1,18 @@
+# The demo at https://akg418.github.io/mohazab. It runs packages/js/src as is.
+name: Demo
+on:
+  push: { branches: [main], paths: ['site/**', 'packages/js/src/**', '.github/workflows/pages.yml'] }
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp -r packages/js/src site/lib
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v4
