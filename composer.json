@@ -1,0 +1,9 @@
+{
+    "name": "mohazab/mohazab",
+    "description": "Multilingual, evasion-resistant profanity filter. 50 languages, strong Arabic and Arabizi support. Laravel rule included.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["profanity", "filter", "moderation", "arabic", "laravel"],
+    "require": { "php": ">=8.1", "ext-mbstring": "*" },
+    "autoload": { "psr-4": { "Mohazab\\": "packages/php/src/" } }
+}

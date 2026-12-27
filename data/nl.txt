@@ -1,0 +1,41 @@
+name: Dutch
+suffixes: en s
+[3]
+hoerenzo{o,}n{en,}
+kanker op
+neuk je moeder
+vuile hoer
+~hoer
+hoeren
+kankerhoer
+kankerlijer
+kankerlijder
+kutwijf
+teringlijer
+tyfuslijer
+tering hoer
+flikker
+mongool
+~nikker
+godverdomme
+[2]
+klootzak*
+~kut
+~lul
+~eikel
+~klote
+kutzooi
+neuken
+~neuk
+~slet
+~pik
+hufter
+~sukkel
+schijt
+rot op
+opgeflikkerd
+sodemieter
+[1]
+~trut
+[allow]
+flikkeren

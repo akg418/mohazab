@@ -1,0 +1,44 @@
+name: Romanian
+[3]
+=curvă
+{esti o,o} curva
+pula mea
+=pulă
+labagiu
+{te ,}bag in pizda
+sugi pula
+=căcat
+~pula
+~pulii
+pizda
+pizdii
+muie
+~fut
+futu
+futut
+futu ti
+futui
+fututi
+du te n pizda
+~curva
+~curve
+~curvo
+~poponar
+bulangiu
+~coaie
+sugi pula
+[2]
+du te dracului
+=cacat dracului
+~rahat
+~curu
+~cur
+tarfa
+tarfe
+nenorocit*
+labar
+[1]
+~prost
+~idiot
+[allow]
+curva drumului

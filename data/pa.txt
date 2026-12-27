@@ -1,0 +1,24 @@
+name: Punjabi
+[3]
+ਲੰਡ
+ਲੁੱਲਾ
+ਭੈਣਚੋਦ
+ਭੈਣ ਚੋਦ
+ਮਾਦਰਚੋਦ
+ਫੁੱਦੀ
+ਫੁੱਦੂ
+ਲੰਨ
+ਗਾਂਡੂ
+ਰੰਡੀ
+ਕੰਜਰ
+penchod
+pehnchod
+pen di
+teri pen di
+fuddu
+fuddi
+[2]
+ਕੁੱਤੀ
+ਕੁੱਤੇ
+ਹਰਾਮੀ
+[allow]

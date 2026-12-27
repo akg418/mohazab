@@ -1,0 +1,23 @@
+name: Swahili
+[3]
+kuma mama{ yako,ko}
+kutombana
+kuma mamako
+~kuma
+kumamako
+kuma nina
+mboo
+~malaya
+msenge
+kumanina
+~tomba
+kutomba
+~matako
+~mavi
+[2]
+mjinga wewe
+pumbavu
+mpumbavu
+[1]
+~mjinga
+[allow]

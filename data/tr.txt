@@ -1,0 +1,80 @@
+name: Turkish
+suffixes: lar ler
+[3]
+has{s,}iktir*
+siktigim*
+oruspu*
+=götüne koyayım
+gotune koyayim
+orosbu
+orsp
+oc cocugu
+sikimde
+sik kafal{i,}
+amina ko{yarim,dugum*,yam,duk}
+yarrag*
+yarag{im,imi}
+gotlek
+{göt,götün} yiyosa
+kahpenin evladi
+siqtir
+amına koyayım
+orospu*
+orospu cocugu
+amk
+~aq
+amina koyim
+amina koyayim
+amina koydum*
+aminakoyim
+aminakoyayim
+amcik*
+siktir*
+sikeyim
+sikerim
+sikik
+sikecem
+sikim
+sikis
+sikiyim
+~sikti
+~sik
+yarrak*
+yarak
+=göt
+gotveren*
+gotunu
+ibne
+ibneler
+pezevenk*
+kahpe
+ananin ami
+anani sikeyim
+ananı avradini
+anani sikerim
+pic kurusu
+=piç
+tassak
+~tasak
+got veren
+got lalesi
+[2]
+=puşt
+=puştlar
+tassak gec*
+tasak gec*
+fahise
+yavsak
+bok ye
+kaltak
+surtuk
+~bok
+serefsiz*
+gavat
+dalyarak
+=boktan
+[1]
+~salak
+gerizekali
+aptal
+[allow]

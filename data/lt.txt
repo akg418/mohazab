@@ -1,0 +1,26 @@
+name: Lithuanian
+[3]
+=šūdas
+=kekšė
+uzpisai
+pidaras
+kurva
+kurvos
+bybis
+bybi
+pyzda
+pizda
+~pisti
+~pist
+nachui
+nahui
+~blet
+bliat
+[2]
+~sudas
+shudas
+~suds
+subine
+~kale
+[allow]
+bli att

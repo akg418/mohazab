@@ -1,0 +1,40 @@
+name: Swedish
+suffixes: r n
+[3]
+=fitta
+kukhuvud
+din hora
+jävla fitta
+~fitta
+fittor
+fittan
+~hora
+horunge
+horungar
+~kuk
+~kuken
+kuksugare
+knulla
+knullad
+~blatte
+bogjavel
+=bögjävel
+~slyna
+[2]
+runka
+=jävel
+=jävlar
+f1tta
+javla
+javlar
+~javel
+helvete
+dra at helvete
+skitstovel
+rovhal
+=röv
+~subba
+~skit
+[1]
+~fan
+[allow]

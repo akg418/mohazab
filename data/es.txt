@@ -1,0 +1,125 @@
+name: Spanish
+suffixes: s es
+[3]
+chinguen a su madre
+chinga {a ,}{tu,su} madre
+chinguen
+la concha de tu hermana
+la concha de tu {puta ,}madre
+conchesu{ ,}madre
+que te jodan
+follamadres
+folla madres
+chupa{me,} la polla
+chupa mi verga
+vales verga
+a la verga
+vete a la verga
+{gran ,}hijo de la {gran ,}puta
+ctm {weon,wn}
+csm weon
+la polla
+hijo de puta
+hija de puta
+hijos de puta
+hijueputa*
+hijoputa*
+~hdp
+puta
+puto
+putas
+putos
+putita
+~putain
+putero
+~reputa
+malparid*
+gonorrea
+~concha de tu madre
+la concha de tu madre
+conchetumadre
+conchetumare
+concha tu madre
+chinga tu madre
+chingatumadre
+chingada
+chingado
+chingar
+chingon*
+me cago en
+maricon
+maricones
+~marica
+sudaca
+[2]
+gilipolleces
+=coñazo
+putazo
+carepicha
+carechimba
+tocapelotas
+pajiller{o,a}
+=huevón
+j0der
+que joder
+{te ,}voy a joder
+joder{ ,}{tio,macho}
+culer{o,a} de
+cagada
+cagon
+mierda
+mierdas
+cabron
+cabrones
+cabrona
+=coño
+gilipollas
+gilipolla
+=joder
+jodete
+jodido
+jodida
+pendejo
+pendeja
+pendejada*
+follar
+follarte
+~polla
+~verga
+~vergas
+~culero
+culiao
+culiado
+weon culiao
+~pinche
+~zorra
+ramera
+mamahuevo
+mamaguevo
+mamabicho
+mamada
+chupapollas
+soplapollas
+carajo
+boludo
+pelotudo*
+pelotuda*
+~ojete
+cojones
+vete a la mierda
+comemierda*
+tetas
+[1]
+~culo
+estupido
+estupida
+imbecil
+~idiota
+[allow]
+ang puto
+puto ay
+puto {bumbong,at,maya}
+putta
+putti
+puuta
+puutta

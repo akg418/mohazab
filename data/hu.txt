@@ -1,0 +1,43 @@
+name: Hungarian
+[3]
+bazd meg
+geciput{ty,}*
+kocsog*
+*bazmeg*
+bazdmeg
+baszdmeg
+baszd meg
+baszom
+basz
+baszni
+baszott
+elbasz*
+kibasz*
+megbasz*
+geci
+gecik
+kurva
+kurvak
+kurvaanyad
+fasz
+faszom
+faszfej*
+faszsag*
+faszszopo
+picsa
+picsaba
+buzi
+buzik
+~pina
+[2]
+szar
+szarok
+seggfej*
+segg
+szarhazi
+ribanc
+anyad
+[1]
+hulye
+barom
+[allow]

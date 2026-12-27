@@ -1,0 +1,71 @@
+name: Portuguese
+suffixes: s
+[3]
+=vadia
+=vadias
+vai te foder
+vai se fud{e,}r
+te fuder
+fuder
+se foder
+que porra
+{no teu,no seu,pau no} cu
+viadinho
+bucetuda
+xoxota
+chupa meu pau
+putinha
+putaria
+puta merda
+filho da puta
+filha da puta
+filhos da puta
+fdp
+puta
+puta que pariu
+pqp
+vai tomar no cu
+tomar no cu
+vtnc
+vai se foder
+vsf
+arrombado
+arrombada
+viado
+~veado
+~bicha
+paneleiro
+buceta
+boceta
+cuzao
+[2]
+p0rra
+caralho
+~crl
+~porra
+~foder
+foda se
+fodase
+fodido
+fodida
+fodeu
+merda
+=bosta
+cacete
+~cona
+~corno
+~piranha
+~vagabunda
+desgracado
+desgracada
+otario
+punheta
+punheteiro
+piroca
+cabrao
+[1]
+~cu
+~foda
+babaca
+imbecil
+[allow]

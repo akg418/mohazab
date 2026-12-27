@@ -1,0 +1,18 @@
+name: Azerbaijani
+[3]
+=fahişə
+sikdir*
+sikim
+amciq
+qehbe
+gijdillaq
+gicdillaq
+cindir
+=göt
+gotveren
+peyser
+[2]
+=oğraş
+dalbayob
+oglanbaz
+[allow]

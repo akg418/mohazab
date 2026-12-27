@@ -1,0 +1,33 @@
+import json
+import pathlib
+import unittest
+
+from mohazab import Mohazab, censor, check
+
+CASES = pathlib.Path(__file__).resolve().parents[3] / "spec" / "conformance.json"
+
+
+class Tests(unittest.TestCase):
+    def test_conformance(self):
+        f = Mohazab()
+        for text, expected in json.loads(CASES.read_text("utf-8")):
+            got = [[m.word, m.match, m.language, m.severity] for m in f.find(text)]
+            self.assertEqual(got, expected, text)
+
+    def test_options(self):
+        self.assertFalse(Mohazab(languages=["ar"]).check("fuck"))
+        self.assertTrue(Mohazab(languages=["tr"]).check("bok"))
+        self.assertFalse(check("bok"))
+        self.assertFalse(Mohazab(min_severity=3).check("damn"))
+        self.assertTrue(Mohazab(words=["foobar"]).check("f00bar"))
+        self.assertFalse(Mohazab(allow=["damn"]).check("damn"))
+        with self.assertRaises(ValueError): Mohazab(languages=["xx"])
+
+    def test_censor(self):
+        self.assertEqual(censor("what the fuck"), "what the ****")
+        self.assertEqual(censor("what the fuck", "[x]"), "what the [x]")
+        self.assertEqual(censor("what the fuck", lambda m: m.language), "what the en")
+
+
+if __name__ == "__main__":
+    unittest.main()

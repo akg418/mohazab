@@ -1,0 +1,79 @@
+name: German
+suffixes: n en s e er
+[3]
+fick {deine,mich,euch,sie}
+ich fick
+{du,dieser,so ein,blöder} Arsch
+Arschficker
+Mutterficker
+du {Hure,Spast,Spasti,Schwuchtel}
+dreckige Hure
+Muschi lecken
+lutsch meinen Schwanz
+fotze*
+hurensohn*
+hurensoehn*
+nutte
+~hure
+~huren
+~neger
+kanake
+schwuchtel
+missgeburt
+~spast
+~spasti
+[2]
+beschissen{e,er,es,en,}
+am Arsch
+leck mich
+Arschkriecher
+Wixxer
+Wixer
+Mistkerl
+Dreckschwein
+Drecksack
+Kackbratze
+Kacker
+Vollpfosten
+Schweinehund
+scheis{e,}
+*scheiss*
+scheisse*
+scheis
+arschloch*
+arschloech*
+arschgeige
+arschlecker
+~arsch
+leck mich am arsch
+ficken
+fickt
+~fick
+ficker
+fickst
+fickfehler
+fickdich
+fick dich
+gefickt
+verfickt*
+wichser*
+wichsen
+schlampe
+pimmel
+schwanzlutscher
+miststueck
+miststuck
+drecksau
+hackfresse
+verpiss dich
+verpissen
+halt die fresse
+~muschi
+titten
+~kacke
+[1]
+~depp
+vollidiot
+trottel
+dummkopf
+[allow]

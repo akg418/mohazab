@@ -1,0 +1,21 @@
+name: Telugu
+[3]
+*దెంగ*
+lanja kodaka
+*దెంగు*
+*లంజ*
+*పూకు*
+*మొడ్డ*
+*గుద్ద*
+~lanja*
+lanjakodaka
+~dengu
+dengey
+pooku
+~puku
+~modda
+~gudda
+[2]
+kodaka lanja
+[allow]
+dengue

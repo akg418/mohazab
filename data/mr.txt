@@ -1,0 +1,21 @@
+name: Marathi
+[3]
+आईझवाड्या
+आईझव*
+झवाड्या
+झवणे
+भोसडीच्या
+रांड
+रांडेच्या
+पुच्ची
+लवड्या
+aaizhavadya
+aai zhavadya
+zavadya
+bhosdichya
+randechya
+[2]
+bhadvya
+भडव्या
+हलकट
+[allow]

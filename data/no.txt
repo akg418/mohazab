@@ -1,0 +1,31 @@
+name: Norwegian
+[3]
+=fitte
+fitte
+~fitta
+~kuk
+~kukk
+~hore
+horunge
+knulle
+pule deg
+rasshol
+rasshull
+[2]
+fy faen
+faen i helvete
+fandme
+~faen
+faen ta deg
+jaevla
+=jævla
+=jævlig
+=jævel
+helvete
+dra til helvete
+drittsekk
+~dritt
+~raev
+=ræv
+[1]
+[allow]

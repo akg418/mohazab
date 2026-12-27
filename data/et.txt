@@ -1,0 +1,15 @@
+name: Estonian
+[3]
+vittu
+putsi
+~munn
+~lits
+~hoor
+~raisk
+~kurat
+persse
+[2]
+~sitt
+sitapea
+~perse
+[allow]

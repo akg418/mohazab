@@ -1,0 +1,101 @@
+name: French
+suffixes: s
+[3]
+nique ta grand mere
+{sale,fils de,grosse,la,une,espece de} pute
+niquez vous
+nique {sa,leur,la,ton,tes} {mere,pere,race,morts}
+la pute
+con de ta race
+suce ma bite
+suce moi
+grosse bite
+ma bite
+=pédé
+=pédés
+tarlouze
+gouine
+fils de pute
+fille de pute
+~fdp
+~pute
+~putes
+encule
+enculer
+encules
+enculee
+enculeur
+nique ta mere
+nique ta race
+niquer
+ntm
+~pd
+~pede
+~pedale
+tapette
+salope
+salopes
+~negre
+bougnoul*
+youpin
+~tg
+ta gueule
+[2]
+merdeu{x,se}*
+{gros,sale,petit,pauvre} con
+connerie{s,}
+salopard{s,}
+saloperie{s,}
+emmerdeu{r,se}
+va chier
+fait chier
+trouduc
+gros cul
+leche cul
+poufiasse
+enfoire{s,e,es,}
+putain
+merde
+merdique
+emmerde
+emmerder
+connard*
+connasse*
+conard
+conasse
+~con
+~conne
+salaud
+batard
+batards
+couille
+couilles
+bordel de merde
+branleur*
+branler
+branlette
+~chier
+chieur
+chiant
+chiante
+~bite
+~chatte
+foutre
+va te faire foutre
+va te faire enculer
+petasse
+pouffiasse
+trou du cul
+casse toi
+ferme ta gueule
+[1]
+~cul
+abruti
+~cretin
+~debile
+[allow]
+vit un
+tapette{s,} a mouche*
+pain batard
+putte
+puute

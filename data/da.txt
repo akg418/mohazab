@@ -1,0 +1,23 @@
+name: Danish
+[3]
+kaelling
+=kælling
+~fisse
+~luder
+pik i roven
+knep dig
+roevhul
+=røvhul
+perker
+=bøsserøv
+[2]
+fandme
+fandeme
+for fanden
+~satans
+kraftedeme
+kraefteaedeme
+=skiderik
+~lort
+[1]
+[allow]

@@ -1,0 +1,29 @@
+name: Slovak
+[3]
+kurva
+kurvy
+skurven*
+skurvysyn*
+kokot
+kokotina
+kokoti
+jebat
+jeban*
+zajeb*
+vyjeban*
+picovina
+~pica
+curak
+buzerant
+do pice
+[2]
+hovno
+srat
+nasrat
+sracka
+do riti
+[1]
+blbec
+~debil
+[allow]
+doriti

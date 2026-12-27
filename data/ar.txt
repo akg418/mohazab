@@ -1,0 +1,625 @@
+name: Arabic (MSA, Egyptian, Levantine, Gulf, Maghrebi, Arabizi)
+prefixes: ال و ف ب ل يا وال بال لل ه يال هال وب
+suffixes: ه ها ك كم هم ين ات ي نا كو ج كن
+[3]
+يالمنيك
+هالمنيك
+يالمخنث
+be{te,}tnak{i,}
+mo3ar{r,}as
+hanik mayteenak
+{ا,ي,ت,ن,بي,بت,بن,هي,هت,هن,حي,حت,حن,ها,با}نيك{ك,كو,كم,ها,ه,ني,نا,هم,وا,و,ش,}
+{ه,ب,ح}نيك{ك,كو,ها,ني,وا}
+نيك{ها,ني,ك,هم,موك,مك}
+ناك{ها,ني,نا,ك,كم,هم,وا,ت}
+ناك دماغ{ك,ه,ي}
+{ه,ح,ب}نيك دين
+متنيك{ش,وش,ه,ين}
+{ا,ي,ت,ن,بي,بت,بن,هي,هت,هن,حي,حت,م}تناك{ت,وا,و,ين,ه,نا,}
+متنكه
+{ا,ي,ت,بي,بت,هي,هت}تنيك{ت,وا,}
+{ا,ي,ت,بي,بت,بن,هي,هت,م}عرص{وا,ت,ين,ه,اتي,نا,}
+عرصت
+عرصن{ه,ا}
+{ا,ي,ت,بي,بت,هي,هت,م,}{ت,}شرمط{ه,وا,ت,ين,نا,}
+{ا,ي,ت,بي,بت,هي,هت,م,}{ت,}خولن{ه,وا,ت,ش}
+مت{ت,}خولنش
+{و,ب,وب,ف}كسم{ك,كو,كم,ها,هم,ين}
+كسم{هم,نا}
+يا دين {امك,ام,امي,ابوك}
+ايري {بربك,فيكن,فيكم,فيه,فيها}
+اير {ابوك,امك}
+نيك {روحك,دينك}
+وجه الزب
+زب{ك,ي} في
+القواد
+{ا,7a,ha,be,by,bey,bi,ye,y,hay,hat,te,t,bet,m}neek{sh,ak,ek,ha,o,ny,ni,}
+{a,ha,7a,be,by,bi,yi,y}nik{ak,ek,ha,ny,ni,sh}
+{ha,a,}n{e,i,ee}k {nafsak,omak,ommak,okhtak,o5tak,d{een,in} om{m,}ak}
+haneka{k,ko}
+hanekek
+bnik okhtak
+{e,i,ye,y,be,bye,by,bt,bet,hat,hate,het,hay,mo,me}tnak{t,o,a,een,na,sh,}
+{m,mo,me,}3ar{r,}as{een,in,a,ana}
+3arsana
+ta3ris
+{bat,bet,by,bye,yet}3ar{r,}{a,}s
+bat3ras
+{et,bet,btet,by,mt,met,}sharma{t,6}{a,et,een,}
+kos {ommy,ommo,okhto,o5to,okhty,ommoh}
+kos{ek,aha}
+kos{o,}m {da,di,hom,3alek,3aleik}
+el kosom da
+labwa bent labwa
+om{m,}ak labwa
+bent el labwa
+nikomok
+nik yemma mok
+{wlad,oulad} l9{a,}hab
+kess ekht el
+ayre {b,f}*
+كسم
+خنيث
+لبوه امك
+kos {امك,امو,امه}
+كسم {دين,عرضك}
+يابن {القحبه,المتناكه,الشرموطه,العرص,اللبوه,المره}
+ياابن {القحبه,المتناكه,الشرموطه,الوسخه}
+ياولاد {القحبه,المتناكه,الشرموطه}
+qlawi
+زبر
+=الكس
+=zeby
+=tezi
+يا سافله
+=كس
+كسك
+=كسها
+كسج
+كس {امج,امو,اختج,اختو,اخواتك,عمتك,خالتك,اهلك,ابوكم,اخوك,ام}
+كسم {اللي,الدنيا,اهلك,ابوك,امك,دين,الشغل}
+يا كسم
+كسمك{وا,و}
+كسميك
+كسومك
+كوسومك
+كوس امك
+ك{ص,ث} امك
+قس امك
+بتعرص
+بيعرص
+بيعرصوا
+بتعرصوا
+يعرص
+عرصجي
+يا عرص{ه,ا}
+يا معرص
+شرمط
+شرمطه
+شرموته
+سرموطه
+بتتشرمط
+متشرمط
+متشرمطه
+بيتشرمط
+حنيك
+حنيكك
+هنيك {امك,اختك}
+هنيكها
+بنيكك
+بنيكها
+هانيكك
+نيكه
+ناكها
+ناكني
+ناك امه
+ناك {امك,اختك}
+بينيك
+بينيكك
+بينيكوا
+بينيكني
+ينيكون
+ينيكوك
+ينيكوا
+اتناكت
+اتناكوا
+هتتناك
+بتتناك
+يتناك
+ابنيكك
+انيكج
+منيوج
+يا منيك
+اخو المنيوكه
+نيك {نفسك,اختك,امه,يماك,بوك,ربك,عصبه}
+يا متناك
+اطياز
+طيزج
+طيزي
+تيزك
+زبرك
+زبره
+زبرها
+زبه
+بيمص زبه
+بيمص زبر
+مصلي زبي
+عيري {بيك,فيك,بامك}
+اير{ي,} {فيك,بيك,بامك,باختك,بابوك}
+يا ابن اللبوه
+ابن اللبوه
+بنت اللبوه
+اللبوه دي
+يا قواد
+القواد ده
+ابن القواد
+يا كواد
+ابن الكواد
+يا ديوس
+ديوس
+يا عاهره
+ابن العاهره
+بنت العاهره
+يا ابن العاهره
+يا خنيث
+يا مخنث
+يا مخانيث
+ابن الوسخ
+ابن المومس
+يا مومس
+مومس
+يا علق
+يا ابن العلقه
+ابن العلقه
+يا مفشوخ
+هفشخك
+هفشخ امك
+لحس الكس
+يا كس
+قحبتي
+بنت القحبه
+يا قحبه
+ولد الحرام
+بنت الحرام
+ازامل
+طبون {مك,امك,يماك}
+حتشون مك
+ترمه مك
+سوه مك
+قلاوي عليك
+قود عليا
+روح تقود
+ميبون
+ميبونه
+يا عطاي
+زك امك
+نيك مك
+عصبه {ليك,على امك}
+k{o,u,e,}s{s,} {o,u,e,i,}m{m,}{a,e,o,i,}k
+k{o,u,e,}s{s,} o{kh,5}t{a,e,}k
+k{o,u,e}s{s,} {i,e}kht{a,e}k
+k{o,}s{o,e,}m{a,e,}k
+ks{o,}m
+kos{o,}m {el,elly,eldonia,ommak,omak}
+kosomein {omak,ommak}
+kosomeenak
+kosomenak
+kis{s,} ommak
+kis ummak
+kis ikhtak
+{5,kh,7'}{a,o,}w{a,e,}l{at,}
+ya {5,kh}{a,}w{a,}l
+3arsa
+ya 3{a,}rs{a,}
+m{e,}3ar{r,}as{een,in,}
+ta3rees
+{bat,bet}3ar{r,}as
+{4,sh,ch}ar{a,}m{oo,ou,o,u,}{t,6}a
+{4,sh}{a,}rm{oo,ou,o,u}{t,6}{a,ah}
+{4,sh}arame{e,}t
+sharamit
+sharmouta
+elsharmota
+elsharmoota
+m{o,e,}tnak{a,een,}
+motanaka
+{h,b,}an{ee,i}k{ak,ek}
+hneekk
+anik{ak,ek}
+n{ee,i}k {ommak,omak,nafsak,mok,mouk,yemak,yemmak,babak,rabak,emmak,okhtak}
+neekni
+nikmok
+ni{k,que}mok
+etnak{t,}
+btetnak
+haneek {ommak,omak}
+t{ee,i}z{ak,ek,y,i}
+tez{ak,ek}
+6ee{z,}{ak,ek}
+teezha
+zebb{y,i}
+zob{b,}{y,i}
+zebi
+zeb{ak,ek}
+zobr{y,i,ak,ek}
+mos{s,y} zeb{y,i}
+{b,}edany
+bdany
+{ya,ebn el,ibn el,bn el} labwa{h,}
+{q,g,2,9,8}a{7,h}ba
+w{e,}ld {el ,l}{q,g,k,9}a{7,h}ba
+k{o,u}l {zag,zeg,zaq}
+ya {khan,5an}eeth
+zbbi
+manyo{ki,kah}
+ya manyake
+akhou el manyouke
+a{y,}{y,}r{e,i,eh} {b,f}{i,ee}k
+eyre fik
+ayri b emmak
+telhas tizi
+zamel
+t{a,}b{b,}{o,ou}n {mok,yemmak,yemak}
+9lawi
+qlawi {3lik,lik}
+{t,}9aw{e,}d
+tgawed
+7atchoun mok
+hatchoun mok
+swa mok
+3{a,}taya
+miboun
+mayboun
+3asba lik
+كس امك
+كس اختك
+كس اخت
+كس امه
+كس امها
+كس امهم
+كس امكم
+كس ابوك
+كسمك
+كسمين
+كسمكم
+كسمها
+كسختك
+كسخت
+كس عرضك
+طيز
+طيزك
+شرموط*
+شرموطه
+الشرموط*
+شراميط
+متناك
+متناكه
+متناكين
+منيوك
+منيوكه
+منايك
+منيكه
+نيك امك
+هنيكك
+انيكك
+انيك
+نيكني
+نيكك
+ينيك
+ينيكك
+اتناك
+بيتناك
+تتناك
+ينعل دين امك
+يلعن دين امك
+قحبه
+القحبه
+قحاب
+عاهره
+لوطي
+~لبوه
+يا لبوه
+خول
+خولات
+يا خول
+عرص
+معرص
+معرصين
+التعريص
+تعريص
+معرس امك
+زبي
+زبك
+زبري
+مص زبر
+يا زبر
+زب
+مص زبي
+مص زبري
+ابن الشرموطه
+ابن المتناكه
+ابن القحبه
+ابن العرص
+ابن المره
+بنت المره
+ابن الوسخه
+بنت الوسخه
+ابن الزانيه
+ابن الحرام
+اولاد القحبه
+ولد القحبه
+كحبه
+كسخت
+عير بيك
+زامل
+زوامل
+نيكمك
+نيك مك
+ديوث
+kosomak
+kosomk
+kosomen
+kos omak
+kos omk
+kos ommak
+kosommak
+~kos om
+kus ummak
+kuss ummak
+kuss ommak
+kos o5tak
+kos okhtak
+kos ekhtak
+koss ommak
+sharmoot*
+sharmout*
+sharmut*
+sharmot*
+4armot*
+metnak
+metnaka
+metnaken
+manyak
+manyook
+manyouk
+manyoka
+5wal
+5awal
+5awalat
+khawal
+khawalat
+3ars
+3rs
+m3ars
+m3rs
+me3arras
+m3arras
+2a7ba
+9a7ba
+ga7ba
+qahba
+gahba
+ka7ba
+kahba
+~a7ba
+teezak
+tizak
+6eezak
+zebby
+~zebi
+zobry
+zobri
+~zobrak
+anikak
+aneekak
+aneek
+[2]
+bzaz{ek,ak,ha}
+{ا,ه,هي,هت,بي,بت,بن,ها,ي,ت,م,مت}بعبص{ك,ني,ها,وا,كم,ه,}
+{ا,ي,بي,بت,بن,هت,م,ات}بضن{ت,ني,تني,ه,ش,وا,}
+بضن{ت,ني,تني}
+بضانا
+بضاني
+بضانك
+امك لبوه
+يلعن {دين ام,ام,والديك,ابوكم,ابوكو,والدينك,شرف امك,شرف ابوك,خيرك}
+لعنبو{ك,}
+لعنبو {ابوك,والديك}
+ابن ديك الكلب
+bed{a,}an{y,i,ak}
+beydany
+bedan aw{y,i}
+{hab,ab,bab,bey,}3bas{ak,ek,ny}
+{ha,a,}ba3bas{ak,ek,ny,ha}
+bezaz{ek,ak,ha,ik}
+yabn el {wes5a,weskha,kalb,sharmoota,metnaka,labwa,gazma}
+wes5a{ bent wes5a,}
+mayt{ee,i}n {ommak,omak,abok,abouk,ahlak}
+yel{a,}3{a,e,}n {deen,din,abo,om,omak,abok,rab,dinak,deenak,rabak}
+dayoo{s,th}
+dayou{s,th}
+a7{oo,oh,ooh}
+يابن {الكلب,الوسخه,الجزمه,الوسخ}
+ياابن الكلب
+ولاد الوسخه
+يا ولاد الوسخه
+{ya,yna3al} din mok
+kol khara
+وسخه امك
+وساخه امك
+بتبضن
+بيبضني
+بضنتني
+بيبضن
+متبضنش
+ابن الجزمه
+يا جزمه
+ولاد الحرام
+يا ولاد الحرام
+يا وسخه
+بنت وسخه
+ابن وسخه
+الوسخه دي
+يلعن {دينك,ربك,عرضك,شرفك,اختك,شكلك,ميتينك,ميتين,دين امك,دين ابوك,ابو شكلك,بوك}
+ينعل {دينك,دين,ابو,بوك,ميتين,ميتينك,طاسيله,والديك}
+انعل {ابوك,والديك}
+نعله بوك
+نعل دين
+ميتين {امك,اهلك,ابوك}
+ميتينك
+لعنه الله على امك
+الله يلعنك
+ابن ستين كلب
+ابن ستين في سبعين
+يا خرا
+خرى عليك
+خرا بدينك
+كول خرا
+كل خره
+يا خره
+شخ عليك
+هشخ عليك
+ابعبصك
+هبعبصك
+بيبعبصني
+متبعبص
+بعبصني
+زق عليك
+ابن الزق
+يا عكروت
+يا جحش
+يا سافل
+يا حقير
+يا حيوانه
+يا زباله
+ba3b{o,oo}s
+ba3basa
+mabdoon
+batabdan
+ya wes{5,kh}{a,}
+{ibn,ebn,bn} el wes{5,kh}a
+{ya bn,ebn,bn} el kalb
+w{e,}lad el kalb
+{ya,yn,yen,n,yel,yil}3{a,}{l,}{an,al} {abok,omak,ommak,abouk,din,deen,dyn,rabbak,rabak,bok}
+n{aa,3a}l bok
+maytin {omak,ommak}
+kol{ ,}khara
+khara 3{a,}l{e,ei,}{k,ik}
+5ara 3al{e,ei,}{k,ik}
+ya {5ara,khara}
+ya gazma
+{ibn,ebn} el gazma
+hafsha{5,kh}ak
+mafshoo{5,kh}
+ya 7ayawen
+ya jahesh
+ya 3akrout
+احا
+~وسخه
+يا وسخ
+كلب ابن كلب
+ابن الكلب
+ابن كلب
+بنت الكلب
+ولاد الكلب
+يا كلب
+يا حمار
+يا حيوان
+يا زباله
+يا حقير
+يا واطي
+يا معفن
+~بزاز
+بضان
+~بيضان
+مبضون
+بعبوص
+يلعن امك
+يلعن ابوك
+يلعن ابو
+لعن الله امك
+ينعل ابوك
+العن ابوك
+سافل
+سافله
+حقير
+حثاله
+نغل
+كلخره
+خرا عليك
+كل خرا
+خرا
+a7a
+a77a
+a7eh
+5ara
+khara
+kol 5ara
+ya kalb
+ibn el kalb
+ibn kalb
+ebn el kalb
+ebn kalb
+ibn el sharmoota
+ibn el metnaka
+ebn el metnaka
+ya 7omar
+ya homar
+ya 7mar
+ya 7ayawan
+yel3an
+yl3an
+ya wes5a
+~we5a
+[1]
+غبي
+اهبل
+عبيط
+تافه
+متخلف
+[allow]
+الكسمه
+كسمه {الفستان,البنطلون,الهدوم}
+البزاز
+الكسم
+كسم الملابس
+كسم الفستان
+بكسمات
+خول {النيابه,المحكمه,القاضي,الوزير,الوزاره,الهيئه,الشركه}
+sharm m*
+bezaz el*
+خراج
+الخراج
+*استخراج*
+خراجه
+خراجي
+كل خراج
+كل الخراج
+tizi ouzou
+kesmek
+kusmak
+=koşmak
+=Koşmak
+بين يك
+خول {له,لها,لهم,القانون,الدستور,المدير,المجلس,الرئيس}
+خولت
+خولته
+عرصه
+العرصه
+عرصات
+عرصا
+ابن الكلبي
+متخلف عن
+متخلفات
+تافه الثمن
+ابن المره الاولي
+بيمصر
+خوله
+الخوله
+خولها
+خولهم
+خولك
+خولني
+خولي
+الخولي
+احاه

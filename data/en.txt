@@ -1,0 +1,298 @@
+name: English
+suffixes: s z es
+[3]
+f0ck
+f4ck
+{f,ff}uk you
+ffuk
+fk {you,u,off,this}
+r3tard*
+ret@rd*
+cum dumpster
+fuk {you,u,off}
+{make me,gonna,wanna} cum
+cum {inside,on my}
+{my,your} cum
+{you,a,fucking,little,stupid} fag
+faggy
+{you,a,fucking,total,stupid,such a} retard
+~retard
+~fag
+f{ ,}uck
+fu ck
+fuc k
+fucc
+fuxk
+phuk
+phuq
+fuk{k,}
+fuckk
+p{hu,h0}ck
+fuckyou
+f{e,}k u
+thisisfucked
+feck off
+cumslut*
+manwhore
+coon ass
+*fuck*
+*phuck*
+~fuk
+fuks
+fukin
+fuking
+fukker*
+fck
+fcking
+fuq
+stfu
+gtfo
+*motherfuck*
+mofo
+*cunt*
+nigger*
+nigga*
+niggaz
+faggot*
+~fags
+kike
+wetback
+raghead
+towelhead
+tranny
+trannies
+chink
+chinks
+gook
+gooks
+~coon
+~coons
+paki
+pakis
+beaner
+retarded
+[2]
+shit{stain,brain,lord,bird,heel,house,list,faced,hawk,kicker}*
+dick{hole,sucker,sucking,less,nose,weasel}*
+cock{gobbler,block,womble,sleeve,smoker}*
+cum{bucket,guzzler,dump,rag,stain}*
+cum {guzzler,bucket}
+twat{face,head,s,ty}*
+slutbag
+ass{licker,muncher,kisser,fuck,clown,hat,wipe,bag,face}*
+*thisshit*
+*pieceofshit*
+*piece of shit*
+*sonofabitch*
+*littleshit
+beotch
+bytch*
+azzhole*
+azz
+assface
+lardass
+dickless
+dickbag
+dickweed
+dikhead*
+wankstain*
+knobhead*
+knobend
+knob end
+fanny batter
+twatwaffle
+twatted
+bugger off
+sluttish
+skank
+skanks
+skanky
+jizzed
+jism
+pussyhole
+pussee
+clit
+clits
+clitface
+deepthroat*
+butt{ ,}plug
+jerk{ing,} off
+pissflaps
+pisshead
+nut{ ,}sack
+ball{ ,}sack
+douchey
+douche bag
+schlong
+arsewipe
+arselicker
+smartarse
+shyt
+shiet
+sheeit
+sheit
+kock{ ,}suck*
+pr{0,o}n
+eat{ ,}shit
+eat{ ,}my{ ,}ass
+kiss{ ,}my{ ,}ass
+suck{ ,}my{ ,}{cock,balls}
+thisisshit
+littleshit
+bullcrap
+cocksukker
+shit
+shite
+shitt*
+shithead*
+shitload*
+shitless
+shithole*
+shitface*
+shitshow*
+shitbag*
+shitpost*
+shitstorm*
+batshit
+dipshit*
+chickenshit
+apeshit
+dogshit
+holyshit
+shitass*
+bullshit*
+horseshit*
+*bitch*
+biatch*
+beeyotch
+asshole*
+arsehole*
+asshat*
+asswipe*
+assclown*
+jackass*
+dumbass*
+smartass*
+badass*
+fatass*
+ass
+asses
+arse
+arses
+dick
+dickhead*
+dickface
+dickwad
+cock
+cocks
+cocksuck*
+cockhead
+pussy
+pussies
+twat
+twats
+whore*
+slut
+slutty
+bastard*
+wank
+wanker*
+wanking
+tosser
+prick
+bollocks
+bellend
+douchebag*
+blowjob*
+blow job
+handjob*
+hand job
+rimjob*
+~cum
+cumshot*
+cumming
+jizz
+dildo
+porn*
+son of a bitch
+suck my dick
+piss off
+pissed off
+~kys
+kill yourself
+tits
+titties
+titty
+boobs
+boobies
+milf
+[1]
+damnit
+crap
+crappy
+damn
+dammit
+goddamn*
+piss
+pissed
+butthole
+screw you
+moron
+idiot
+idiotic
+dumbfuck*
+boob
+[allow]
+shiite*
+bitche
+{uncle,mr,my friend} dick
+dickinson
+dickens
+=aß
+=äss
+=skänk
+=Skänk
+=pąki
+pak is
+tom dick and harry
+dick {tracy,grayson,feynman,cheney,turpin,whittington,francis,clarke}
+andy dick
+pussy {willow,riot,cat}
+{great,blue,coal,marsh} tits
+cum sofa
+bed cum
+kitchen cum
+cum dining
+prick your finger
+prick{ed,} his finger
+pin prick
+faggots and peas
+faggots and gravy
+chink in
+fucking austria
+the cock crowed
+cock crow*
+{ist,zu,so,sehr,bin,bist} dick
+dick und
+slutt
+till slut
+ar slut
+slut pa
+slut med
+cummings
+scunthorpe
+shittim*
+shittah*
+summa cum laude
+magna cum laude
+cum laude
+moby dick
+dick van dyke
+dick cheney
+dick clark
+philip k dick
+cock a doodle*
+fuckushima
+chink in the armor
+chinks in the armor
+raccoon*

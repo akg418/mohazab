@@ -1,0 +1,69 @@
+name: Italian
+suffixes: i
+[3]
+figlio di puttana
+figli di puttana
+puttana
+puttane
+puttaniere
+~troia
+~troie
+frocio
+froci
+ricchione
+porco dio
+dio cane
+dio porco
+porca madonna
+~negro
+[2]
+fare in culo
+fanculo
+cagare
+stronzate
+merdos{o,a}
+porca troia
+sei una troia
+rotto in culo
+leccaculo
+sborra{re,}
+succhiacazzi
+kazzo
+scopare tua
+figlio di troia
+cazzo
+cazzi
+cazzata
+cazzate
+cazzone
+incazzat*
+vaffanculo
+affanculo
+fanculo
+stronzo
+stronza
+stronzi
+stronze
+stronzata
+merda
+~merde
+coglione
+coglioni
+minchia
+minchione
+testa di cazzo
+~bastardo
+bastardi
+zoccola
+mignotta
+pompino
+~pompini
+rompicoglioni
+~scopare
+bocchino
+[1]
+~culo
+~cretino
+~deficiente
+~idiota
+[allow]

@@ -1,0 +1,39 @@
+name: Filipino / Tagalog
+[3]
+pakyu
+pak yu
+hindot
+tngina
+putang ina*
+putangina*
+putanginamo
+tangina*
+tang ina
+puta
+pukinangina
+puking ina
+kantot
+kantutan
+~puke
+titi mo
+pokpok
+~burat
+bayag
+jakol
+[2]
+gago
+gaga ka
+ulol
+tarantado
+~leche
+punyeta
+pakshet
+hayop ka
+bwisit
+[1]
+~bobo
+~tanga
+~inutil
+[allow]
+kan tot
+gago coutinho

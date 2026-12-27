@@ -1,0 +1,17 @@
+name: Catalan
+[3]
+fill de puta
+filla de puta
+~puta
+~putes
+malparit
+~cabro
+=cabró
+maricon
+[2]
+~merda
+collons
+=cony
+gilipolles
+fot el camp
+[allow]

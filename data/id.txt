@@ -1,0 +1,51 @@
+name: Indonesian
+suffixes: mu nya
+[3]
+ngentot{in,an}
+ngewe
+diancuk
+asu kowe
+asu koe
+kimak
+bencong
+kntl
+bngst
+{dasar,kamu,lu} anjing
+dasar perek
+kontol
+memek
+ngentot
+~entot
+ngentod
+jancok
+jancuk
+~dancok
+pepek
+bangsat
+lonte
+anjing lo
+pelacur
+pukimak
+~perek
+jembut
+[2]
+goblog
+anjeng
+anjg
+anj1ng
+anjing lu
+anjing kau
+~anjing
+anjir
+~asu
+bajingan
+keparat
+brengsek
+~tai
+kampret
+[1]
+goblok
+tolol
+~bego
+[allow]
+=pępek

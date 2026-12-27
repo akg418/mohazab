@@ -1,0 +1,27 @@
+name: Tamil
+[3]
+*புண்ட*
+*தேவிடியா*
+*ஓத்த*
+oththa
+*புண்டை*
+*தேவடியா*
+*ஓத்தா*
+*கூதி*
+*சுன்னி*
+*தாயோளி*
+*ஒம்மால*
+~punda
+pundai
+thevidiya*
+thevdiya*
+~otha
+ommala
+koothi
+sunni punda
+thayoli
+[2]
+*மயிரு*
+மயிர்
+~baadu
+[allow]

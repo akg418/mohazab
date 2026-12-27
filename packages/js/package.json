@@ -1,0 +1,23 @@
+{
+  "name": "mohazab",
+  "version": "0.1.0",
+  "description": "Multilingual, evasion-resistant profanity filter. 50 languages, strong Arabic and Arabizi support, zero dependencies.",
+  "keywords": ["profanity", "filter", "moderation", "bad-words", "censor", "arabic", "arabizi", "i18n", "react", "vue", "express"],
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": { "types": "./src/index.d.ts", "default": "./src/index.js" },
+    "./express": { "types": "./src/express.d.ts", "default": "./src/express.js" },
+    "./react": { "types": "./src/react.d.ts", "default": "./src/react.js" },
+    "./vue": { "types": "./src/vue.d.ts", "default": "./src/vue.js" }
+  },
+  "files": ["src", "README.md", "LICENSE"],
+  "engines": { "node": ">=20.19" },
+  "repository": { "type": "git", "url": "git+https://github.com/akg418/mohazab.git", "directory": "packages/js" },
+  "peerDependencies": { "react": ">=17", "vue": ">=3" },
+  "peerDependenciesMeta": { "react": { "optional": true }, "vue": { "optional": true } },
+  "scripts": { "test": "node --test" }
+}

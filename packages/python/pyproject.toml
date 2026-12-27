@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mohazab"
+version = "0.1.0"
+description = "Multilingual, evasion-resistant profanity filter. 50 languages, strong Arabic and Arabizi support."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+keywords = ["profanity", "filter", "moderation", "arabic", "django", "fastapi"]
+
+[project.urls]
+Repository = "https://github.com/akg418/mohazab"

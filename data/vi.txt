@@ -1,0 +1,37 @@
+name: Vietnamese
+[3]
+dit me may
+du ma may
+lon me may
+=địt con mẹ
+=địt
+=địt mẹ
+=địt mẹ mày
+=đụ
+=đụ má
+=đụ mẹ
+=lồn
+=cặc
+=buồi
+=đéo
+=đĩ
+=con đĩ
+=đĩ mẹ
+=vãi lồn
+~=đmm
+=đcm
+=dm mày
+~vcl
+~vkl
+dcm
+dmm
+clgt
+[2]
+=đồ chó
+=chó đẻ
+=cứt
+=khốn nạn
+[1]
+=ngu
+=óc chó
+[allow]

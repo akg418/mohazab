@@ -1,0 +1,14 @@
+name: Latvian
+[3]
+pizda
+pizdec
+~pimpis
+~kuce
+~mauka
+nahuj
+~blad
+[2]
+~suds
+~sudi
+dirsa
+[allow]

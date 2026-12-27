@@ -1,0 +1,26 @@
+name: Malay
+[3]
+kepala butoh
+~puki
+pukimak
+puki mak
+pantat
+~butoh
+~kote
+~burit
+~sundal
+jalang
+celaka babi
+cibai
+lancau
+[2]
+~babi
+~sial
+bodoh sial
+haram jadah
+haramjadah
+~celaka
+~palat
+[1]
+bodoh
+[allow]

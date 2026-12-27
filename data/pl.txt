@@ -1,0 +1,87 @@
+name: Polish
+[3]
+chujni*
+odjeb*
+ty chuju
+chuju
+dziwko
+ciota
+cioty
+qrwa
+kurva mac
+pierdziel*
+ty suko
+ty pedale
+*kurwa*
+*kurwy*
+*kurwi*
+kurwo
+kurwe
+kurew
+kurwiszon
+*pierdol*
+*pierdal*
+pierdziel*
+*jebac*
+jeban*
+wyjeban*
+zajeban*
+jebie
+jebal
+jebany
+zjeb*
+pojeb*
+wyjeb*
+rozjeb*
+najeb*
+ujeb*
+zajeb*
+przejeb*
+chuj
+chuja
+chuje
+chujowy
+chujowo
+chujow*
+chujem
+~huj
+skurwysyn*
+skurwiel*
+pizda
+pizdy
+cipa
+cwel
+~pedal
+pedaly
+jebaj
+spierdalaj
+[2]
+=fiut
+=fiuty
+{w,z} dupie
+do dupy
+w dupe
+gowniarz*
+zasran*
+kutasie
+gowno
+gowna
+~dupa
+dupek
+~dupy
+dziwka
+dziwki
+szmata
+~suka
+~suko
+kutas
+kutasa
+sukinsyn*
+cholera jasna
+~debil
+[1]
+~idiota
+~cholera
+[allow]
+je baan
+kurwatur*

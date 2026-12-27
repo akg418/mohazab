@@ -1,0 +1,49 @@
+name: Czech
+[3]
+=pičo
+kokote
+jebni si
+do pici
+=čurák
+kurva
+kurvy
+kurvo
+zkurven*
+zkurvysyn*
+~pica
+=píča
+=piča
+=píčo
+picus
+~curak
+curaci
+kokot
+kokoti
+zmrd*
+mrdat
+mrdka
+jebat
+zajeban*
+vyjeban*
+kunda
+buzerant
+buzna
+do pice
+[2]
+seru na to
+=sráč
+hovno
+hovna
+prdel
+do prdele
+srat
+nasrat
+posran*
+sracka
+hajzl
+devka
+~debil
+[1]
+blbec
+~idiot
+[allow]

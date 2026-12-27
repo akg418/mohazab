@@ -1,0 +1,106 @@
+# mohazab · مهذّب
+
+A profanity filter for every stack: one word list, one algorithm, native packages.
+50 languages, with first-class Arabic (Egyptian, Gulf, Levantine, Maghrebi) and Arabizi. Zero runtime dependencies.
+
+```js
+import { check, censor } from 'mohazab';
+
+check('i.d.i.o.t');          // true
+check('غـبـي');               // true, tatweel ignored
+check('classic');            // false
+censor('what an idiot');     // 'what an *****'
+```
+
+## Install
+
+| Stack | Install | Use |
+|---|---|---|
+| JS / TS, Node, Bun, Deno, Next.js, Svelte, Angular | `npm i mohazab` | `import { check } from 'mohazab'` |
+| Express, Connect | same | `app.use(express.json(), mohazab({ mode: 'censor' }))` from `mohazab/express` |
+| React, React Native | same | `useMohazab(text)` from `mohazab/react` |
+| Vue, Nuxt | same | `useMohazab(ref)` from `mohazab/vue` |
+| Python | `pip install mohazab` | `from mohazab import check` |
+| Django | same | `validators=[validate_clean]` from `mohazab.contrib.django` |
+| FastAPI, Pydantic | same | `comment: CleanStr` from `mohazab.contrib.pydantic` |
+| PHP | `composer require mohazab/mohazab` | `(new Mohazab\Mohazab())->check($text)` |
+| Laravel | same | `'comment' => [new Mohazab\Laravel\Clean()]` |
+| Dart, Flutter | `dart pub add mohazab` | `TextFormField(validator: Mohazab.instance.validator('Be nice'))` |
+| Go | `go get github.com/akg418/mohazab/packages/go` | `mohazab.Check(text)` |
+| Anything else | `docker run -p 8080:8080 ghcr.io/akg418/mohazab` | `POST /check {"text": "..."}` |
+
+> **Status:** 0.1.0 is not on the registries yet. Until then, install from this repository.
+
+## API
+
+The same three functions everywhere: `check(text)`, `find(text)`, `censor(text)`. A match has `word`, `match`, `language`, `severity`, `start`, `end`.
+
+```js
+import { Mohazab } from 'mohazab';
+
+const filter = new Mohazab({
+  languages: ['ar', 'en'], // default: all
+  minSeverity: 2,          // 1 mild, 2 strong, 3 severe
+  words: ['foo', 'bar*'],  // foo = whole word, bar* = prefix, *baz* = anywhere
+  allow: ['damn'],
+  mask: '*',
+  maskStyle: 'full',       // full ****, first d***, edges d**n, vowels d*mn, grawlix @#$%
+  quran: false,            // see below
+});
+```
+
+Build one filter and reuse it. **Pick `languages` when you know them:** some words are innocent in one language and rude in another, so those are off unless you choose the language.
+
+### Quran mode
+
+Some words are insults today but also occur in the Quran. They are blocked by default. With `quran: true` they pass **only** when written with their exact Quranic vocalisation:
+
+| Text | default | `quran: true` |
+|---|---|---|
+| `سافلين` | blocked | blocked |
+| `أَسْفَلَ سَافِلِينَ` | blocked | allowed |
+
+Checked against the full text of four Quran editions (Uthmani and simple scripts): no matches in Quran mode.
+
+## What it catches
+
+| Trick | Example |
+|---|---|
+| Leetspeak, symbols | `cr4p`, `cr@p` |
+| Masking | `b*stard` |
+| Separators, split words | `i.d.i.o.t`, `c r a p` |
+| Stretching | `craaaap` |
+| Lookalikes, styled Unicode | `іdiot` (Cyrillic і), `ｄａｍｎ`, `𝖉𝖆𝖒𝖓` |
+| Invisible characters | zero-width, tatweel `غـبـي`, diacritics `غَبِيّ` |
+| Arabic affixes and verb forms | `والغبي` |
+| Arabizi | `ya 7omar` |
+
+Examples here are mild on purpose. Files in `data/`, `spec/` and `benchmark/` contain offensive words, because the filter needs them.
+
+## Accuracy
+
+`cd benchmark && npm i && npm start` compares it with other npm filters, each with every language and evasion option on. "Their claims" are examples from the other libraries' own READMEs. We chose the test list, so treat it as a feature check, not a neutral score.
+
+| library | Their claims | English evasion | Arabic | Arabizi | Other languages | False positives | MB/s |
+|---|---|---|---|---|---|---|---|
+| mohazab | 17/17 | 11/11 | 12/12 | 7/7 | 26/26 | 0/30 | 2.5 |
+| glin-profanity | 14/17 | 8/11 | 5/12 | 1/7 | 17/26 | 5/30 | 7.7 |
+| allprofanity | 13/17 | 6/11 | 0/12 | 0/7 | 9/26 | 2/30 | 34.7 |
+| obscenity | 13/17 | 6/11 | 0/12 | 0/7 | 0/26 | 3/30 | 10.1 |
+| @2toad/profanity | 5/17 | 2/11 | 1/12 | 1/7 | 7/26 | 4/30 | 85.1 |
+| bad-words | 4/17 | 1/11 | 0/12 | 0/7 | 7/26 | 2/30 | 6.5 |
+| leo-profanity | 0/17 | 1/11 | 0/12 | 0/7 | 0/26 | 2/30 | 135.0 |
+
+On 823 attacks written without seeing the results, the build of that day caught 81% and wrongly flagged 2.3% of 526 tricky innocent sentences. The misses were then fixed and added to the test suite, so expect a rate nearer 81% than 100% on new, deliberate evasion.
+
+## Limits
+
+- It is slower than simpler filters: about 3 MB/s in Node, less on hostile input. Cap the length of untrusted text (the HTTP server stops at 256 KB).
+
+- Word matching has no understanding of context or intent. Use human review or a model for harassment, threats and sarcasm.
+- Lists for Arabic and English are the deepest. Smaller languages have short lists that native speakers have not reviewed yet: [help is welcome](CONTRIBUTING.md).
+- Always check on the server. Client-side checks are only for UX.
+
+## How it works
+
+[spec/ALGORITHM.md](spec/ALGORITHM.md) describes the matcher; `spec/conformance.json` is the shared test suite every package must pass. MIT licensed.

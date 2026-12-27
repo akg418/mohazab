@@ -1,0 +1,62 @@
+name: Croatian / Serbian / Bosnian
+[3]
+у {пичку,пизду} материну
+у пичку
+kurcina
+{u ,}picku mater{inu,}
+jebem ti
+pedercina
+odjebi
+=kurac
+=kurče
+jebote
+jebem
+jebem ti mater
+jebi se
+jebi
+jebati
+jebeni
+jebena
+jebiga
+zajeb*
+kurac
+~kurca
+kurcu
+pizda
+pizdo
+u picku materinu
+picka
+picko
+picke
+pickica
+kurva
+kurvo
+drolja
+~peder
+pederu
+pederi
+jebac
+јебем
+јебо*
+јебот*
+јебига
+курац
+курца
+пичка
+пичко
+пизда
+курва
+[2]
+sranje
+govno
+govna
+guzica
+~kucko
+djubre
+supak
+срање
+говно
+[1]
+~budala
+~kreten
+[allow]

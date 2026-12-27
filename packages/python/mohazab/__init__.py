@@ -1,0 +1,397 @@
+"""mohazab: multilingual, evasion-resistant profanity filter. Algorithm: spec/ALGORITHM.md."""
+from __future__ import annotations
+
+import json
+import re
+from bisect import bisect_right
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Iterable, Optional, Union
+
+__all__ = ["Mohazab", "Match", "check", "find", "censor", "languages"]
+__version__ = "0.1.0"
+
+_DATA = json.loads(Path(__file__).with_name("data.json").read_text("utf-8"))
+_SPACE = " "
+_WILD = "*#@^&%×○〇●"
+_WEAK_WILD = "_-•.'’"  # one vowel only, unless doubled: b-stard, b--tard
+_INNER = "#(<{|"  # stand for a letter only inside a word
+_MAX_WILD = _MAX_HOPS = 3  # keep hostile input linear
+_GRAWLIX = "@#$%&!"
+_STYLES = {
+    "full": lambda i, n, c: True,
+    "first": lambda i, n, c: i > 0,
+    "edges": lambda i, n, c: 0 < i < n - 1,
+    "vowels": lambda i, n, c: _FOLD.get(c, c) in tuple("aeiouاوي"),
+    "grawlix": None,
+}
+_FOLD = {c: to for to, chars in _DATA["fold"].items() for c in chars}
+_ALTS: dict = _DATA["alts"]
+_STARTERS = set(_ALTS) - set(_INNER)
+_QURAN = set(_DATA["quran"])
+_QURAN_MARKS = dict.fromkeys([0x640, *range(0x6D6, 0x6DD)])
+_HOMO: dict = {}
+for _a, _b in _DATA["homo"].items():
+    _HOMO[_a] = _HOMO.get(_a, "") + _b
+    _HOMO[_b] = _HOMO.get(_b, "") + _a
+_DROP, _SEP = _DATA["drop"], _DATA["sep"]
+_DROP_LO, _SEP_LO = [r[0] for r in _DROP], [r[0] for r in _SEP]
+
+
+def _in(n, ranges, lows):
+    i = bisect_right(lows, n) - 1
+    return i >= 0 and n <= ranges[i][1]
+
+
+def _digit(c): return "0" <= c <= "9"
+
+
+def _word(c):
+    if c < "\x80": return "0" <= c <= "9" or "a" <= c <= "z"
+    return not _in(ord(c), _SEP, _SEP_LO)
+
+
+def _cjk(c): return c >= "\u2e80" or "\u0e00" <= c < "\u0e80"
+def _blank(c): return c in " \n\t\r\u00a0\u3000'\u2019" or "\u2000" <= c <= "\u200a"
+
+
+def _script(c):
+    n = ord(c)
+    for limit, value in ((0x370, 1), (0x400, 2), (0x530, 3), (0x590, 4), (0x600, 5), (0x900, 6)):
+        if n < limit: return value
+    return 7 + (n >> 7) if n < 0x1E00 else 1 if n < 0x2000 else 0
+
+
+class _Unit:
+    __slots__ = ("c", "s", "e", "w", "up", "low", "run")
+
+    def __init__(self, c, s, up, low):
+        self.c, self.s, self.e, self.w, self.up, self.low, self.run = c, s, s + 1, _word(c), up, low, 0
+
+
+def _scan(text):
+    units = []
+    for i, ch in enumerate(text):
+        if ch >= "\x80" and _in(ord(ch), _DROP, _DROP_LO): continue
+        for c in _FOLD.get(ch, ch):
+            units.append(_Unit(c, i, "A" <= ch <= "Z", "a" <= ch <= "z"))
+    for k in range(len(units) - 1, -1, -1):
+        same = k + 1 < len(units) and units[k + 1].c == units[k].c
+        units[k].run = units[k + 1].run if same else k + 1
+    return units
+
+
+class _Node:
+    __slots__ = ("next", "entries")
+
+    def __init__(self): self.next, self.entries = {}, []
+
+
+def _opens(node, c):
+    """Can any word in this trie begin with input character c?"""
+    nxt = node.next
+    return c in nxt or any(a in nxt for a in _ALTS.get(c, "") + _HOMO.get(c, ""))
+
+
+@dataclass(frozen=True)
+class _Entry:
+    word: str
+    left: bool
+    right: bool
+    strict: Optional[str]
+    len: int
+    cjk: bool
+    ascii: bool
+    lang: str = ""
+    severity: int = 0
+    pre: tuple = ()
+    suf: tuple = ()
+    order: int = 0
+
+
+@dataclass(frozen=True)
+class Match:
+    word: str
+    match: str
+    language: str
+    severity: int
+    start: int
+    end: int
+
+
+def _insert(root, raw, **extra):
+    s = raw.strip()
+    strict = s.startswith("=")
+    if strict: s = s[1:]
+    left, right = not s.startswith("*"), not s.endswith("*")
+    word = s[0 if left else 1:]
+    if not right and word.endswith("*"): word = word[:-1]
+    chars = _squeeze(word)
+    if not chars: return
+    node = root
+    for c in chars:
+        node = node.next.setdefault(c, _Node())
+    node.entries.append(_Entry(word, left, right, word.lower() if strict else None,
+                               sum(c != _SPACE for c in chars), any(map(_cjk, chars)), chars.isascii(), **extra))
+
+
+def _squeeze(s):
+    raw = "".join(u.c if u.w or u.c in _STARTERS else _SPACE for u in _scan(s)).strip(" ")
+    while "  " in raw: raw = raw.replace("  ", " ")
+    return raw
+
+
+def _slice(text, units, a, b): return text[units[a].s:units[b - 1].e].lower()
+
+
+def _quran_word(text, units, a, b):
+    """The whole vocalised word around units a..b, without tatweel and pause marks."""
+    while a > 0 and units[a - 1].w: a -= 1
+    while b < len(units) and units[b].w: b += 1
+    word = text[units[a].s:units[b].s if b < len(units) else len(text)].translate(_QURAN_MARKS).strip()
+    return re.sub("[\u064b-\u065f\u0670]{2,}", lambda m: "".join(sorted(m[0])), word)
+
+
+def _edge(units, a, b):
+    if a < 0 or b >= len(units): return True
+    x, y = units[a], units[b]
+    if not x.w or not y.w or _digit(x.c) != _digit(y.c) or (x.low and y.up): return True
+    return not _digit(x.c) and _script(x.c) != _script(y.c)
+
+
+# State tuple indexes.
+_NATIVE, _DIGITS, _WILDS, _SEPS, _SEG, _BLANK, _MULTI, _SHORT, _LETTERS, _EDGE_D, _LAST_D, _LAST_W, _FIRST, _HOPS = range(14)
+_START = (0, 0, 0, 0, 0, False, False, False, False, False, False, False, 0, 0)
+
+
+class Mohazab:
+    """A configured filter. Safe to share between threads after construction."""
+
+    def __init__(self, languages: Optional[Iterable[str]] = None, words: Iterable[str] = (),
+                 allow: Iterable[str] = (), min_severity: int = 1, mask: str = "*",
+                 mask_style: str = "full", quran: bool = False):
+        """``mask_style``: full, first, edges, vowels or grawlix. ``quran`` accepts words written with the
+        exact vocalisation they have in the Quran."""
+        if mask_style not in _STYLES: raise ValueError(f"Unknown mask_style: {mask_style}")
+        # _root: words that must start at a word boundary. _inside: *words* that may start anywhere.
+        self._root, self._inside, self._allow, self._prefixes, self._order = _Node(), _Node(), _Node(), set(), 0
+        self.min_severity, self.mask, self.mask_style, self.quran = min_severity, mask, mask_style, quran
+        chosen = None if languages is None else set(languages)
+        if chosen is not None:
+            unknown = chosen - {l["code"] for l in _DATA["langs"]}
+            if unknown: raise ValueError(f"Unknown language: {', '.join(sorted(unknown))}")
+        for lang in _DATA["langs"]:
+            if chosen is not None and lang["code"] not in chosen: continue
+            pre, suf = tuple(map(_squeeze, lang["pre"])), tuple(map(_squeeze, lang["suf"]))
+            self._prefixes.update(pre)
+            for item in lang["words"]:
+                raw = item[1:]
+                if raw[0] == "~":
+                    if chosen is None: continue
+                    raw = raw[1:]
+                _insert(self._trie(raw), raw, lang=lang["code"], severity=int(item[0]), pre=pre, suf=suf, order=self._order)
+                self._order += 1
+            for raw in lang["allow"]: _insert(self._allow, raw)
+        self.add(*words)
+        self.allow(*allow)
+
+    def _trie(self, raw): return self._inside if raw.strip().lstrip("=").startswith("*") else self._root
+
+    def add(self, *words: str) -> "Mohazab":
+        """Add words. ``word`` = whole word, ``word*`` = prefix, ``*word*`` = anywhere."""
+        for raw in words:
+            _insert(self._trie(raw), raw, lang="custom", severity=3, order=self._order)
+            self._order += 1
+        return self
+
+    def allow(self, *words: str) -> "Mohazab":
+        """Never flag these words. Same notation as :meth:`add`."""
+        for raw in words: _insert(self._allow, raw)
+        return self
+
+    def check(self, text: str) -> bool:
+        return bool(self._hits(text, True))
+
+    def find(self, text: str) -> list[Match]:
+        text, units, hits = self._hits(text, False) or ("", [], [])
+        result = []
+        for a, b, e, severity in hits:
+            start, end = units[a].s, units[b - 1].e
+            result.append(Match(e.word, text[start:end], e.lang, severity, start, end))
+        return result
+
+    def _hits(self, text, first_only):
+        text = "" if text is None else str(text)
+        units, spans, out = _scan(text), None, []
+        for i, u in enumerate(units):
+            if i and units[i - 1].c == u.c and not _cjk(u.c): continue
+            hit = self._match_at(text, units, i)
+            if not hit: continue
+            if spans is None: spans = self._allowed(text, units)
+            a, b, e = hit
+            if any(x <= a and b <= y for x, y in spans): continue
+            if self.quran and _quran_word(text, units, a, b) in _QURAN: continue
+            if first_only: return True
+            if out and a < out[-1][1]:
+                last = out[-1]
+                last[1], last[3] = max(last[1], b), max(last[3], e.severity)
+            else: out.append([a, b, e, e.severity])
+        return (text, units, out) if out else None
+
+    def censor(self, text: str, mask: Union[str, Callable[[Match], str], None] = None) -> str:
+        text = "" if text is None else str(text)
+        if mask is None: mask = self.mask
+        out, at = [], 0
+        for m in self.find(text):
+            out.append(text[at:m.start])
+            out.append(mask(m) if callable(mask) else self._hide(m.match, mask))
+            at = m.end
+        return "".join(out) + text[at:]
+
+    def _hide(self, s, mask):
+        if self.mask_style == "grawlix": return "".join(_GRAWLIX[i % len(_GRAWLIX)] for i in range(len(s)))
+        if len(mask) != 1: return mask
+        hidden = _STYLES[self.mask_style]
+        return "".join(mask if hidden(i, len(s), c) else c for i, c in enumerate(s))
+
+    def _allowed(self, text, units):
+        spans, n = [], len(units)
+        for i in range(n):
+            node, j = self._allow, i
+            while node:
+                for e in node.entries:
+                    if (not e.left or _edge(units, i - 1, i)) and (not e.right or _edge(units, j - 1, j)) \
+                            and (e.strict is None or _slice(text, units, i, j) == e.strict):
+                        spans.append((i, j))
+                if j >= n: break
+                if not units[j].w and _SPACE in node.next:
+                    while j < n and not units[j].w: j += 1
+                    node = node.next[_SPACE]
+                else:
+                    node = node.next.get(units[j].c)
+                    j += 1
+        return spans
+
+    def _can_start(self, units, start):
+        """At a word boundary, or right after a known prefix. Skips most positions."""
+        if _edge(units, start - 1, start): return True
+        s = ""
+        for k in range(start - 1, max(start - 5, -1), -1):
+            if not units[k].w: break
+            s = units[k].c + s
+            if s in self._prefixes and _edge(units, k - 1, k): return True
+        return False
+
+    def _match_at(self, text, units, start):
+        first = units[start]
+        if not first.w and first.c not in _STARTERS: return None
+        inside = _opens(self._inside, first.c)
+        bounded = _opens(self._root, first.c) and self._can_start(units, start)
+        if not inside and not bounded: return None
+        n, best = len(units), None
+
+        def left_ok(e, plain):
+            if _edge(units, start - 1, start): return True
+            if plain or e.len < 3: return False
+            for k in range(1, 5):
+                if start - k < 0 or not units[start - k].w: break
+                if _edge(units, start - k - 1, start - k) and \
+                        "".join(u.c for u in units[start - k:start]) in e.pre: return True
+            return False
+
+        def right_ok(e, to, plain):
+            if _edge(units, to - 1, to): return True
+            if plain or e.len < 3: return False
+            for k in range(1, 5):
+                if to + k > n or not units[to + k - 1].w: break
+                if _edge(units, to + k - 1, to + k) and "".join(u.c for u in units[to:to + k]) in e.suf: return True
+            return False
+
+        def accept(e, to, st):
+            nonlocal best
+            if e.severity < self.min_severity: return
+            if best:
+                _, b, o = best
+                if to < b or (to == b and (e.severity < o.severity or (e.severity == o.severity and e.order >= o.order))): return
+            if e.strict is not None and _slice(text, units, start, to) != e.strict: return
+            native, digits, wild, seps, seg, blank, multi, short, letters, edge_d, last_d, last_w, head, hops = st
+            if units[to - 1].c == "!" or (seps and not seg): return
+            if native < 1 or (digits and native < 2): return
+            if e.len <= 3 and (short or letters or (e.ascii and (edge_d or last_d))): return
+            if wild and (e.severity < 2 or e.len < (4 if e.ascii else 3) or native < 2 or wild > e.len - 2 or last_w): return
+            if seps:
+                # Split in two by a space: only long severe words, both parts 2+ letters.
+                split = seps == 1 and e.severity == 3 and e.len > 4 and head > 1 and seg > 1
+                if (multi or seg > 1) and (not split if blank else e.len < (4 if e.ascii else 3) or e.severity < 2): return
+                if e.len < (2 if e.cjk and not blank else 3): return
+            loose = seps > 0 and not e.cjk
+            if (e.left or loose or wild) and not left_ok(e, loose): return
+            if (e.right or loose) and not right_ok(e, to, loose): return
+            best = (start, to, e)
+
+        def walk(node, i, last, st, depth):
+            if last != _SPACE:
+                for e in node.entries: accept(e, i, st)
+            if i >= n or depth > 64: return
+            u = units[i]
+            c, nxt = u.c, node.next
+            native, digits, wild, seps, seg, blank, multi, short, letters, edge_d, last_d, last_w, head, hops = st
+            tail = (head, hops)
+            if _SPACE in nxt:
+                j = i
+                while j < n and not units[j].w and j - i < 4: j += 1
+                if j > i or native:
+                    walk(nxt[_SPACE], j, _SPACE, st[:4] + (0,) + st[5:], depth + 1)
+            if u.w and c in nxt:
+                walk(nxt[c], i + 1, c, (native + 1, digits, wild, seps, seg + 1, blank, multi, short, letters, edge_d, False, False) + tail, depth + 1)
+            alt = _ALTS.get(c)
+            if alt and not (c in _INNER and (i == start or i + 1 >= n or not units[i + 1].w)):
+                for a in alt:
+                    if a not in nxt: continue
+                    if _digit(c): s = (native, digits + 1, wild, seps, seg + 1, blank, multi, short, letters, edge_d or i == start, True, False) + tail
+                    else: s = (native, digits, wild, seps, seg + 1, blank, multi, short, letters or u.w, edge_d, False, False) + tail
+                    walk(nxt[a], i + 1, a, s, depth + 1)
+            for a in _HOMO.get(c, ""):
+                if a in nxt: walk(nxt[a], i + 1, a, (native, digits, wild, seps, seg + 1, blank, multi, short, letters, edge_d, False, False) + tail, depth + 1)
+            if i == start: return
+            if c == last:
+                joined = units[i - 1].c == c
+                if joined or hops < _MAX_HOPS:
+                    walk(node, u.run, last, st[:7] + (short or (u.run - i + 1 < 3 and joined),) + st[8:13]
+                         + (hops if joined else hops + 1,), depth + 1)
+            elif alt and last and last in alt and hops < _MAX_HOPS:
+                walk(node, i + 1, last, st[:7] + (True,) + st[8:13] + (hops + 1,), depth + 1)
+            if not u.w and last != _SPACE:
+                weak = c in _WEAK_WILD and i + 1 < n and (units[i + 1].w or units[i + 1].c == c)
+                twin = units[i - 1].c == c
+                if native and wild < _MAX_WILD and (
+                        c in _WILD or c >= "\U0001f000" or (weak and (last_w if twin else wild == 0))):
+                    vowel_only = weak and not twin and u.run == i + 1
+                    for ch, child in nxt.items():
+                        if ch != _SPACE and (not vowel_only or ch in "aeiou"):
+                            walk(child, i + 1, ch, (native, digits, wild + 1, seps, seg + 1, blank, multi, short, letters, edge_d, False, True) + tail, depth + 1)
+                j, bl = i, blank
+                while j < n and not units[j].w and units[j].c not in _STARTERS and j - i < 4:
+                    bl = _blank(units[j].c) or bl
+                    j += 1
+                if i < j < n:
+                    walk(node, j, last, (native, digits, wild, seps + 1, 0, bl, multi or seg > 1) + st[7:12] + (head or seg, hops), depth + 1)
+
+        if inside: walk(self._inside, start, "", _START, 0)
+        if bounded: walk(self._root, start, "", _START, 0)
+        return best
+
+
+languages = [{"code": l["code"], "name": l["name"]} for l in _DATA["langs"]]
+_shared: Optional[Mohazab] = None
+
+
+def _instance() -> Mohazab:
+    global _shared
+    if _shared is None: _shared = Mohazab()
+    return _shared
+
+
+def check(text: str) -> bool: return _instance().check(text)
+def find(text: str) -> list[Match]: return _instance().find(text)
+def censor(text: str, mask=None) -> str: return _instance().censor(text, mask)

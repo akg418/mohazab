@@ -1,0 +1,131 @@
+name: Hindi (Devanagari and romanized)
+[3]
+{teri ,}maa cho{d,dunga}
+maa chod
+{behen,bhen,maa} ke {laude,lode,lawde}
+=chodu
+भैनचोद
+चुतिया
+चुतिये
+रंडवा
+हरामखोर
+चोदू
+झाटू
+झाटु
+बकचोद
+छिनाल
+madharchod*
+motherchod
+{bahen,behen,bhen,ben,behan}{ ,}cho{d,}
+bhnchd
+bhosdk
+bsdke
+chutia
+lavde
+loda le
+{laude,lode} ke baal
+{abe,saala,tu,oye} gandu
+{saali,ki,teri} randi
+randi ka baccha
+r{a,}ndi ka
+haramkhor
+kutta kamina
+bakcho{d,di}
+jhaatu
+madar chod
+chu tiya
+{maa,behen} ki chut
+चू तिया
+मादरचोद
+मादरचोद*
+बहनचोद
+बहनचोद*
+भोसड़ी
+भोसड़ी*
+भोसड़ा
+भेनचोद
+चूतिया
+चूतिये
+चूतियापा
+चूत
+गांड
+गांडू
+गाँड
+गाँडू
+लंड
+लौड़ा
+लौड़े
+लवड़ा
+रंडी
+रण्डी
+झाट
+झांट
+चोद
+चोदना
+हरामजादा
+हरामज़ादा
+हरामजादे
+madarchod*
+madarchud*
+maderchod*
+maadarchod*
+behenchod*
+bhenchod*
+behnchod*
+bahanchod*
+benchod
+bhenchodd
+bhosdi*
+bhosadi*
+bhosda
+bhosadike
+bsdk
+chutiya*
+chutiye
+chutiyapa
+chootiya
+~choot
+~gandu
+gaandu
+gaand
+~lund
+~lauda
+lawda
+lavda
+~lode
+~randi
+~raand
+mkc
+teri maa ki chut
+teri maa ki
+haramzada
+haramzade
+haramzadi
+~harami
+jhaat
+jhant
+bhadwa
+bhadwe
+[2]
+टट्टी खा
+कुत्ते कमीने
+हरामी
+कुत्ता साला
+कमीना
+कमीने
+भड़वा
+साला कुत्ता
+~kutte
+kutiya
+~kamina
+~kamine
+kaminey
+saala kutta
+suar ki aulad
+[1]
+गधा
+बेवकूफ
+gadha
+bewakoof
+[allow]
+
