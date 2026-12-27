@@ -1,3 +1,8 @@
+## 0.2.1
+
+- Fixed: since 0.2.0, time grew with the square of the length on repetitive text such as `b b b`. It is linear again, and tested.
+- Categories: sexual insults are now `sexual`, not `insult`, in every language.
+
 ## 0.2.0
 
 - 2 to 6 times faster on ordinary text in JavaScript, with the same results; every package uses the new prefilter.

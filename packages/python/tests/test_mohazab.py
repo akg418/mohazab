@@ -1,4 +1,5 @@
 import json
+import timeit
 import pathlib
 import unittest
 
@@ -23,6 +24,13 @@ class Tests(unittest.TestCase):
             got = [[m.word, m.match, m.language, m.severity, m.category, m.directed] for m in f.find(text)]
             self.assertEqual((got, f.censor(text)), (expected, masked), (options, text))
         with self.assertRaises(ValueError): Mohazab(categories=["xx"])
+
+    def test_time_grows_linearly(self):
+        f = Mohazab()
+        for s in "b ", "و ", "草", "a":
+            f.find(s * 1000)
+            small, big = (min(timeit.repeat(lambda: f.find(s * n), number=1, repeat=3)) for n in (1000, 8000))
+            self.assertLess(big / small, 24, s)  # 8 when linear, 64 when quadratic
 
     def test_score(self):
         for text, expected in json.loads((SPEC / "scores.json").read_text("utf-8")):

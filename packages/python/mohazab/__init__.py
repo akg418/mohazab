@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Optional, Union
 
 __all__ = ["Mohazab", "Match", "check", "find", "censor", "languages", "categories"]
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 _DATA = json.loads(Path(__file__).with_name("data.json").read_text("utf-8"))
 _SPACE = " "
@@ -121,6 +121,7 @@ class _State:
 # The prefilter is a lazily built DFA over the tries, as in RE2. It follows a superset of the
 # matcher's moves, so a dead state proves that no word starts here and skips the search.
 _DEAD, _HIT, _MAX_STATES = _State({}), _State({}), 10000
+_LOOKAHEAD = 64  # then leave it to the search, whose steps are bounded: keeps run time linear
 
 
 def _advance(state, c, known):
@@ -213,8 +214,10 @@ def _slice(text, units, a, b): return text[units[a].s:units[b - 1].e].lower()
 
 def _quran_word(text, units, a, b):
     """The whole vocalised word around units a..b, without tatweel and pause marks."""
-    while a > 0 and units[a - 1].w: a -= 1
-    while b < len(units) and units[b].w: b += 1
+    # No word in the Quran is near this long; the limit keeps run time linear.
+    first, last = max(0, a - 40), min(len(units), b + 40)
+    while a > first and units[a - 1].w: a -= 1
+    while b < last and units[b].w: b += 1
     word = text[units[a].s:units[b].s if b < len(units) else len(text)].translate(_QURAN_MARKS).strip()
     return re.sub("[\u064b-\u065f\u0670]{2,}", lambda m: "".join(sorted(m[0])), word)
 
@@ -322,14 +325,14 @@ class Mohazab:
 
     def _hits(self, text, first_only):
         text = "" if text is None else str(text)
-        units, spans, out = _scan(text, self.html), None, []
+        units, allowed, out = _scan(text, self.html), None, []
         for i, u in enumerate(units):
             if i and units[i - 1].c == u.c and not _cjk(u.c): continue
             hit = self._match_at(text, units, i)
             if not hit: continue
-            if spans is None: spans = self._allowed(text, units)
+            if allowed is None: allowed = self._allowed(text, units)
             a, b, e = hit
-            if any(x <= a and b <= y for x, y in spans): continue
+            if b <= allowed[a]: continue
             if self.quran and _quran_word(text, units, a, b) in _QURAN: continue
             if first_only: return True
             if out and a < out[-1][1]:
@@ -356,14 +359,15 @@ class Mohazab:
         return "".join(mask if hidden(i, len(s), c) else c for i, c in enumerate(s))
 
     def _allowed(self, text, units):
-        spans, n = [], len(units)
+        """For each position, the furthest end of an allowed entry that starts there or earlier."""
+        ends, end, n = [], 0, len(units)
         for i in range(n):
             node, j = self._allow, i
             while node:
                 for e in node.entries:
                     if (not e.left or _edge(units, i - 1, i)) and (not e.right or _edge(units, j - 1, j)) \
                             and (e.strict is None or _slice(text, units, i, j) == e.strict):
-                        spans.append((i, j))
+                        end = max(end, j)
                 if j >= n: break
                 if not units[j].w and _SPACE in node.next:
                     while j < n and not units[j].w: j += 1
@@ -371,7 +375,8 @@ class Mohazab:
                 else:
                     node = node.next.get(units[j].c)
                     j += 1
-        return spans
+            ends.append(end)
+        return ends
 
     def _can_start(self, units, start):
         """At a word boundary, or right after a known prefix. Skips most positions."""
@@ -391,7 +396,7 @@ class Mohazab:
         known, state = dfa[0], dfa[2 if bounded else 1]
         for i in range(start, len(units)):
             c = units[i].key
-            if c is None: return True
+            if c is None or i - start == _LOOKAHEAD: return True
             following = state.next.get(c)
             if following is None: following = state.next[c] = _advance(state, c, known)
             if following is _HIT: return True

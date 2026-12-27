@@ -17,6 +17,7 @@ final _inner = '#(<{|'.runes.toSet(); // stand for a letter only inside a word
 final _vowels = 'aeiou'.runes.toSet();
 const _maxWild = 3, _maxHops = 3; // keep hostile input linear
 const _longestCue = 8, _maxStates = 10000;
+const _lookahead = 64; // then leave it to the search, whose steps are bounded: keeps run time linear
 const _categories = {'h': 'hate', 'r': 'religion', 't': 'threat', 's': 'sexual', 'v': 'vulgar', 'i': 'insult'};
 const _grawlix = r'@#$%&!';
 
@@ -265,10 +266,12 @@ String _sliceText(String text, List<_Unit> u, int a, int b) => text.substring(u[
 
 /// The whole vocalised word around units a..b, without tatweel and pause marks.
 String _quranWord(String text, List<_Unit> u, int a, int b) {
-  while (a > 0 && u[a - 1].w) {
+  // No word in the Quran is near this long; the limit keeps run time linear.
+  final first = math.max(0, a - 40), last = math.min(u.length, b + 40);
+  while (a > first && u[a - 1].w) {
     a--;
   }
-  while (b < u.length && u[b].w) {
+  while (b < last && u[b].w) {
     b++;
   }
   return text
@@ -425,7 +428,7 @@ class Mohazab {
     var state = (bounded ? _dfaBoth : _dfaInside)!;
     for (var i = from; i < u.length; i++) {
       final c = u[i].key;
-      if (c == 0) return true;
+      if (c == 0 || i - from == _lookahead) return true;
       state = state.next[c] ??= state.advance(c, _known);
       if (identical(state, _Dfa.hit)) return true;
       if (identical(state, _Dfa.dead)) return false;
@@ -435,7 +438,7 @@ class Mohazab {
 
   List<_Hit> _hits(String text, List<_Unit> units, bool firstOnly) {
     final out = <_Hit>[];
-    List<(int, int)>? spans;
+    List<int>? allowed;
     for (var i = 0; i < units.length; i++) {
       final u = units[i];
       if (i > 0 && units[i - 1].c == u.c && !_cjk(u.c)) continue;
@@ -447,8 +450,8 @@ class Mohazab {
       if (bounded) m.walk(_root, i, 0, const _State(), 0);
       final e = m.best, b = m.to;
       if (e == null) continue;
-      spans ??= _allowed(text, units);
-      if (spans.any((s) => s.$1 <= i && b <= s.$2)) continue;
+      allowed ??= _allowed(text, units);
+      if (b <= allowed[i]) continue;
       if (quran && _data.quran.contains(_quranWord(text, units, i, b))) continue;
       if (firstOnly) return [_Hit(i, b, e)];
       if (out.isNotEmpty && i < out.last.b) {
@@ -496,8 +499,10 @@ class Mohazab {
     return out.toString();
   }
 
-  List<(int, int)> _allowed(String text, List<_Unit> u) {
-    final spans = <(int, int)>[];
+  /// For each position, the furthest end of an allowed entry that starts there or earlier.
+  List<int> _allowed(String text, List<_Unit> u) {
+    final ends = <int>[];
+    var end = 0;
     for (var i = 0; i < u.length; i++) {
       _Node? node = _allow;
       var j = i;
@@ -505,7 +510,7 @@ class Mohazab {
         for (final e in node.entries) {
           if ((!e.left || _edge(u, i - 1, i)) && (!e.right || _edge(u, j - 1, j)) &&
               (e.strict == null || _sliceText(text, u, i, j) == e.strict)) {
-            spans.add((i, j));
+            end = math.max(end, j);
           }
         }
         if (j >= u.length) break;
@@ -519,8 +524,9 @@ class Mohazab {
           node = node.next[u[j++].c];
         }
       }
+      ends.add(end);
     }
-    return spans;
+    return ends;
   }
 }
 

@@ -23,7 +23,7 @@
 [{},"واحد غبي",[["غبي","غبي","ar",1,"insult",false]],"واحد ***"],
 [{},"يا كلب",[["يا كلب","يا كلب","ar",2,"insult",true]],"******"],
 [{},"هو كلب ابن كلب",[["كلب ابن كلب","كلب ابن كلب","ar",2,"insult",false]],"هو ***********"],
-[{},"tu es un connard",[["connard","connard","fr",2,"insult",true]],"tu es un *******"],
+[{},"tu es un connard",[["connard","connard","fr",2,"sexual",true]],"tu es un *******"],
 [{},"du bist ein Idiot",[["idiot","Idiot","en",1,"insult",false]],"du bist ein *****"],
 [{},"idiot.                     you",[["idiot","idiot","en",1,"insult",false]],"*****.                     you"],
 [{},"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx idiot yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",[["idiot","idiot","en",1,"insult",false]],"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ***** yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],
@@ -49,5 +49,11 @@
 [{"maskStyle":"grawlix"},"you idiot",[["idiot","idiot","en",1,"insult",true]],"you @#$%&"],
 [{"mask":"#"},"you idiot",[["idiot","idiot","en",1,"insult",true]],"you #####"],
 [{"mask":"[x]"},"you idiot",[["idiot","idiot","en",1,"insult",true]],"you [x]"],
-[{"quran":true},"الزُّبُرِ زبر",[["زبر","زبر","ar",3,"sexual",false]],"الزُّبُرِ ***"]
+[{"quran":true},"الزُّبُرِ زبر",[["زبر","زبر","ar",3,"sexual",false]],"الزُّبُرِ ***"],
+[{"categories":["sexual"]},"يا شرموطة",[["شرموطه","شرموطة","ar",3,"sexual",true]],"يا ******"],
+[{"categories":["sexual"]},"يا ابن القحبة يا عرص",[["يابن القحبه","يا ابن القحبة","ar",3,"sexual",true],["عرص","عرص","ar",3,"sexual",true]],"************* يا ***"],
+[{"categories":["sexual"]},"ya sharmoota ya 3ars",[["sharmoota","sharmoota","ar",3,"sexual",true],["ya 3ars","ya 3ars","ar",3,"sexual",true]],"ya ********* *******"],
+[{"categories":["sexual"]},"whore",[["whore","whore","en",2,"sexual",false]],"*****"],
+[{"categories":["insult"]},"يا كلب",[["يا كلب","يا كلب","ar",2,"insult",true]],"******"],
+[{"categories":["sexual"]},"يا كلب",[],"يا كلب"]
 ]

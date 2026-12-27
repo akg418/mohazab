@@ -74,7 +74,7 @@ The Express middleware never checks keys that look like passwords, tokens, secre
 
 ### Categories and direction
 
-- `category`: `hate`, `religion`, `threat`, `sexual`, `vulgar` or `insult`; `custom` for words you add. Assigned by rules in `data/categories.conf`, not reviewed word by word.
+- `category`: `hate`, `religion`, `threat`, `sexual`, `vulgar` or `insult`; `custom` for words you add. Insults built on sex or prostitution are `sexual`. Assigned by rules in `data/categories.conf`; what no rule matches is `insult`. Not reviewed word by word.
 - `directed`: a second-person word (`you`, `يا`, `tú`) is next to the match. Available for the 24 languages with an `address:` line in `data/`; always `false` for the rest. On labelled Arabic posts, mild matches were right 80% of the time, and 92% when directed.
 
 With `html: true`, prefer `check` and `find`: `censor` replaces the whole match, including any tag inside it.

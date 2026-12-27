@@ -263,7 +263,10 @@ type reached struct {
 	last string
 }
 
-const maxStates = 10000
+const (
+	maxStates = 10000
+	lookahead = 64 // then leave it to the search, whose steps are bounded: keeps run time linear
+)
 
 var dead, found = &dstate{}, &dstate{}
 
@@ -348,7 +351,7 @@ func (d *dfa) possible(u []unit, from int, bounded bool) bool {
 	}
 	for i := from; i < len(u); i++ {
 		c := u[i].key
-		if c == 0 {
+		if c == 0 || i-from == lookahead {
 			return true
 		}
 		t := s.next[c]
@@ -481,10 +484,12 @@ func slice(text string, u []unit, a, b int) string {
 // quranWord returns the whole vocalised word around units a..b, without
 // tatweel and pause marks.
 func quranWord(text string, u []unit, a, b int) string {
-	for a > 0 && u[a-1].w {
+	// No word in the Quran is near this long; the limit keeps run time linear.
+	first, last := max(0, a-40), min(len(u), b+40)
+	for a > first && u[a-1].w {
 		a--
 	}
-	for b < len(u) && u[b].w {
+	for b < last && u[b].w {
 		b++
 	}
 	end := len(text)
@@ -685,9 +690,7 @@ func (f *Filter) hits(text string, firstOnly bool) ([]unit, []hit) {
 	pre := f.borrow()
 	defer f.giveBack(pre)
 	var hits []hit
-	var spans [][2]int
-	scanned := false
-next:
+	var allowed []int
 	for i := range units {
 		if i > 0 && units[i-1].c == units[i].c && !isCJK(units[i].c) {
 			continue
@@ -710,14 +713,12 @@ next:
 		if m.best == nil {
 			continue
 		}
-		if !scanned {
-			spans, scanned = f.allowed(text, units), true
+		if allowed == nil {
+			allowed = f.allowed(text, units)
 		}
 		h := hit{i, m.to, m.best.severity, m.best.category, m.best}
-		for _, s := range spans {
-			if s[0] <= h.a && h.b <= s[1] {
-				continue next
-			}
+		if h.b <= allowed[h.a] {
+			continue
 		}
 		if f.quran && quran[quranWord(text, units, h.a, h.b)] {
 			continue
@@ -787,13 +788,16 @@ func (f *Filter) Replace(text string, fn func(Match) string) string {
 	return b.String()
 }
 
-func (f *Filter) allowed(text string, u []unit) (spans [][2]int) {
+// allowed returns, for each position, the furthest end of an allowed entry that
+// starts there or earlier.
+func (f *Filter) allowed(text string, u []unit) []int {
+	ends, end := make([]int, len(u)), 0
 	for i := range u {
 		n, j := f.allow, i
 		for n != nil {
 			for _, e := range n.entries {
 				if (!e.left || edge(u, i-1, i)) && (!e.right || edge(u, j-1, j)) && (!e.exact || slice(text, u, i, j) == e.strict) {
-					spans = append(spans, [2]int{i, j})
+					end = max(end, j)
 				}
 			}
 			if j >= len(u) {
@@ -809,8 +813,9 @@ func (f *Filter) allowed(text string, u []unit) (spans [][2]int) {
 				j++
 			}
 		}
+		ends[i] = end
 	}
-	return
+	return ends
 }
 
 type state struct {

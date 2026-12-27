@@ -35,6 +35,25 @@ void main() {
     expect(() => Mohazab(categories: ['xx']), throwsArgumentError);
   });
 
+  test('time grows linearly', () {
+    for (final s in ['b ', 'و ', '草', 'a']) {
+      int time(int n) {
+        final text = s * n;
+        return [
+          for (var i = 0; i < 3; i++)
+            () {
+              final w = Stopwatch()..start();
+              Mohazab.instance.find(text);
+              return w.elapsedMicroseconds;
+            }()
+        ].reduce((a, b) => a < b ? a : b);
+      }
+
+      time(4000);
+      expect(time(16000) / time(2000), lessThan(24), reason: s); // 8 when linear, 64 when quadratic
+    }
+  });
+
   test('score', () {
     for (final [text as String, want as num] in jsonDecode(File('../../spec/scores.json').readAsStringSync()) as List) {
       expect(score(text), closeTo(want, 1e-3), reason: text);

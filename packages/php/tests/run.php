@@ -27,6 +27,19 @@ foreach ($spec('options') as [$options, $text, $want, $masked]) {
     $same([array_map(static fn ($m) => [$m->word, $m->match, $m->language, $m->severity, $m->category, $m->directed], $g->find($text)),
         $g->censor($text)], [$want, $masked], json_encode($options) . " $text");
 }
+foreach (['b ', 'و ', '草', 'a'] as $s) {
+    $time = static function (int $n) use ($f, $s): float {
+        $best = INF;
+        for ($i = 0; $i < 3; $i++) {
+            $start = microtime(true);
+            $f->find(str_repeat($s, $n));
+            $best = min($best, microtime(true) - $start);
+        }
+        return $best;
+    };
+    $time(1000);
+    $same($time(8000) / $time(1000) < 24, true, "linear time: $s"); // 8 when linear, 64 when quadratic
+}
 foreach ($spec('scores') as [$text, $want]) {
     $same(abs(\Mohazab\Score::of($text) - $want) < 1e-3, true, "score $text");
 }

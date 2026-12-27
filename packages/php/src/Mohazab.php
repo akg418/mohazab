@@ -17,6 +17,8 @@ final class Mohazab
     private const MAX_HOPS = 3;
     private const LONGEST_CUE = 8;
     private const MAX_STATES = 10000;
+    /** Then leave it to the search, whose steps are bounded: keeps run time linear. */
+    private const LOOKAHEAD = 64;
     private const CATEGORIES = ['h' => 'hate', 'r' => 'religion', 't' => 'threat', 's' => 'sexual', 'v' => 'vulgar', 'i' => 'insult'];
     private const TAG = '~\G<(?:!--|/?([a-zA-Z][a-zA-Z0-9]{0,20}))[^<>]{0,300}>~u';
     private const ENTITY = '~\G&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|nbsp|shy|zwnj));?~';
@@ -192,7 +194,7 @@ final class Mohazab
     {
         $this->text = $text;
         $this->units = $units = self::scan($text, $this->html);
-        $spans = null;
+        $allowed = null;
         $out = [];
         foreach ($units as $i => $u) {
             if ($i && $units[$i - 1]['c'] === $u['c'] && !self::isCjk($u['c'])) {
@@ -217,13 +219,11 @@ final class Mohazab
             if (!$this->best) {
                 continue;
             }
-            $spans ??= $this->allowed();
+            $allowed ??= $this->allowed();
             $a = $i;
             [$b, $e] = $this->best;
-            foreach ($spans as [$x, $y]) {
-                if ($x <= $a && $b <= $y) {
-                    continue 2;
-                }
+            if ($b <= $allowed[$a]) {
+                continue;
             }
             if ($this->quran && isset(self::$quranWords[$this->quranWord($a, $b)])) {
                 continue;
@@ -258,7 +258,7 @@ final class Mohazab
         $state = $this->dfa[$bounded ? 1 : 0];
         for ($i = $from, $n = count($this->units); $i < $n; $i++) {
             $c = $this->units[$i]['key'];
-            if ($c === null) {
+            if ($c === null || $i - $from === self::LOOKAHEAD) {
                 return true;
             }
             $state = $state->next[$c] ??= $this->advance($state, $c);
@@ -362,10 +362,12 @@ final class Mohazab
     private function quranWord(int $a, int $b): string
     {
         $n = count($this->units);
-        while ($a > 0 && $this->units[$a - 1]['w']) {
+        // No word in the Quran is near this long; the limit keeps run time linear.
+        [$first, $last] = [max(0, $a - 40), min($n, $b + 40)];
+        while ($a > $first && $this->units[$a - 1]['w']) {
             $a--;
         }
-        while ($b < $n && $this->units[$b]['w']) {
+        while ($b < $last && $this->units[$b]['w']) {
             $b++;
         }
         $start = $this->units[$a]['s'];
@@ -620,10 +622,11 @@ final class Mohazab
         return !$digit && self::script($x['c']) !== self::script($y['c']);
     }
 
-    /** @return list<array{int, int}> */
+    /** @return list<int> for each position, the furthest end of an allowed entry that starts there or earlier */
     private function allowed(): array
     {
-        $spans = [];
+        $ends = [];
+        $end = 0;
         $n = count($this->units);
         for ($i = 0; $i < $n; $i++) {
             $node = $this->allow;
@@ -632,7 +635,7 @@ final class Mohazab
                 foreach ($node->entries as $e) {
                     if ((!$e['left'] || $this->edge($i - 1, $i)) && (!$e['right'] || $this->edge($j - 1, $j))
                         && ($e['strict'] === null || $this->slice($i, $j) === $e['strict'])) {
-                        $spans[] = [$i, $j];
+                        $end = max($end, $j);
                     }
                 }
                 if ($j >= $n) {
@@ -647,8 +650,9 @@ final class Mohazab
                     $node = $node->next[$this->units[$j++]['c']] ?? null;
                 }
             }
+            $ends[] = $end;
         }
-        return $spans;
+        return $ends;
     }
 
     /** @param array<string, mixed> $e */

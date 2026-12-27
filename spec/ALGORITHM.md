@@ -4,7 +4,7 @@ The JavaScript package is the reference. Every port must produce the results in 
 
 1. **Scan.** Drop invisible characters, accents and vowel marks (`drop`). Fold the rest (`fold`): case, Unicode compatibility forms, Arabic letter variants, katakana to hiragana. Each folded character keeps its offsets in the original text.
    With `html` on, tags and character references are read first: inline tags (`<b>`) and comments vanish, other tags separate words.
-2. **Skip.** A lazily built DFA, as in RE2, follows a superset of the moves in step 3. If it dies, no word starts at this position and the search is skipped. It never changes a result; symbols it cannot model go straight to the search. It is rebuilt after 10,000 states.
+2. **Skip.** A lazily built DFA, as in RE2, follows a superset of the moves in step 3. If it dies, no word starts at this position and the search is skipped. It never changes a result; symbols it cannot model go straight to the search. After 64 characters without an answer the search runs anyway, which keeps run time linear. The DFA is rebuilt after 10,000 states.
 3. **Match.** Word lists are stored in two tries: words that need a word boundary before them, and `*words*` that may start anywhere. Most positions skip the first. From each position, a bounded depth-first search walks the trie. One input character can:
    - match itself;
    - stand for another letter (`alts`: `$` = s; `homo`: Cyrillic с = c);

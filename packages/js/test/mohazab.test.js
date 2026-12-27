@@ -60,6 +60,16 @@ test('hostile input stays fast', () => {
   assert.ok(performance.now() - start < 10000);
 });
 
+test('time grows linearly', () => {
+  const f = new Mohazab({ quran: true });
+  const time = (s) => Math.min(...[1, 2, 3].map(() => { const t = performance.now(); f.find(s); return performance.now() - t; }));
+  for (const s of ['b ', 'و ', '草', 'a', 'k0s ', '***a', 'class ', 'damn', 'damn class ']) {
+    f.find(s.repeat(1000));
+    const ratio = time(s.repeat(16000)) / time(s.repeat(2000)); // 8 when linear, 64 when quadratic
+    assert.ok(ratio < 24, `${s}: ${ratio}`);
+  }
+});
+
 test('express middleware', () => {
   const run = (options, body) => {
     const req = { body }, res = { setHeader() {}, end(b) { this.body = b; } };

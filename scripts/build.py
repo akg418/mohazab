@@ -124,6 +124,9 @@ def main():
     data = {"fold": {k: "".join(v) for k, v in sorted(table.items())}, "drop": DROP, "sep": SEP, "alts": ALTS,
             "homo": HOMO,
             "quran": sorted({canonical(w) for w in (ROOT / "spec/quran-words.txt").read_text("utf-8").split()}), "langs": [parse(p) for p in sorted((ROOT / "data").glob("*.txt"))]}
+    if "--insults" in sys.argv:
+        for lang in data["langs"]: print(lang["code"], ", ".join(w[2:] for w in lang["words"] if w[1] == "i"))
+        return
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     P = ROOT / "packages"
     lit = json.dumps(text, ensure_ascii=False).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")

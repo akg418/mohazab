@@ -5,8 +5,10 @@ import (
 	"math"
 	"os"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func TestConformance(t *testing.T) {
@@ -61,6 +63,25 @@ func TestOptionCases(t *testing.T) {
 	}
 	if _, err := New(Options{Categories: []string{"xx"}}); err == nil {
 		t.Error("unknown category accepted")
+	}
+}
+
+func TestTimeGrowsLinearly(t *testing.T) {
+	f, _ := New(Options{})
+	for _, s := range []string{"b ", "و ", "草", "a"} {
+		spent := func(n int) time.Duration {
+			best, text := time.Hour, strings.Repeat(s, n)
+			for range 3 {
+				start := time.Now()
+				f.Find(text)
+				best = min(best, time.Since(start))
+			}
+			return best
+		}
+		spent(1000)
+		if ratio := float64(spent(16000)) / float64(spent(2000)); ratio > 24 { // 8 when linear, 64 when quadratic
+			t.Errorf("%q: %v", s, ratio)
+		}
 	}
 }
 

@@ -116,6 +116,7 @@ const opens = (node, c) => {
 // Prefilter: a lazily built DFA over the tries, as in RE2. It follows a superset of the
 // matcher's moves, so a dead state proves that no word starts here and skips the search.
 const MAX_STATES = 10000;
+const LOOKAHEAD = 64; // then leave it to the search, whose steps are bounded: keeps run time linear
 const GAP = 1, OPEN = 2; // how a non-word character is read: a plain separator, or anything
 const DEAD = { nodes: new Map(), next: new Map() }, HIT = { ...DEAD };
 let ids = 0;
@@ -215,8 +216,9 @@ function directed(units, a, b, cues) {
 const QURAN = new Set(data.quran);
 /** The whole vocalised word around units a..b, without tatweel and pause marks. */
 const quranWord = (text, units, a, b) => {
-  while (a > 0 && units[a - 1].w) a--;
-  while (b < units.length && units[b].w) b++;
+  // No word in the Quran is near this long; the limit keeps run time linear.
+  for (let n = 0; a > 0 && units[a - 1].w && n < 40; n++) a--;
+  for (let n = 0; b < units.length && units[b].w && n < 40; n++) b++;
   return text.slice(units[a].s, b < units.length ? units[b].s : text.length).replace(/[\u0640\u06d6-\u06dc]/g, '')
     .replace(/[\u064b-\u065f\u0670]{2,}/g, (m) => [...m].sort().join('')).trim();
 };
@@ -319,13 +321,13 @@ export class Mohazab {
     text = String(text ?? '');
     const units = scan(text, this.#html);
     const out = [];
-    let spans;
+    let allowed;
     for (let i = 0; i < units.length; i++) {
       if (i && units[i - 1].c === units[i].c && !isCjk(units[i].c)) continue;
       const hit = this.#matchAt(text, units, i);
       if (!hit) continue;
-      spans ??= this.#allowed(text, units);
-      if (spans.some(([a, b]) => a <= hit.a && hit.b <= b)) continue;
+      allowed ??= this.#allowed(text, units);
+      if (hit.b <= allowed[hit.a]) continue;
       if (this.#quran && QURAN.has(quranWord(text, units, hit.a, hit.b))) continue;
       if (firstOnly) return [hit];
       const last = out[out.length - 1];
@@ -362,14 +364,16 @@ export class Mohazab {
     return chars.map((c, i) => (hidden(i, chars.length, c) ? mask : c)).join('');
   }
 
+  /** For each position, the furthest end of an allowed entry that starts there or earlier. */
   #allowed(text, units) {
-    const spans = [];
+    const ends = [];
+    let end = 0;
     for (let i = 0; i < units.length; i++) {
       let node = this.#allow, j = i;
       while (node) {
         for (const e of node.entries) {
           if ((!e.left || edge(units, i - 1, i)) && (!e.right || edge(units, j - 1, j))
-            && (e.strict === null || slice(text, units, i, j) === e.strict)) spans.push([i, j]);
+            && (e.strict === null || slice(text, units, i, j) === e.strict)) end = Math.max(end, j);
         }
         if (j >= units.length) break;
         if (!units[j].w && node.next.has(SPACE)) {
@@ -377,8 +381,9 @@ export class Mohazab {
           node = node.next.get(SPACE);
         } else node = node.next.get(units[j++].c);
       }
+      ends.push(end);
     }
-    return spans;
+    return ends;
   }
 
   /** At a word boundary, or right after a known prefix. Skips most positions. */
@@ -401,7 +406,7 @@ export class Mohazab {
     let state = withRoot ? this.#dfa.both : this.#dfa.inside;
     for (let i = from; i < units.length; i++) {
       const u = units[i];
-      if (u.k === OPEN) return true;
+      if (u.k === OPEN || i - from === LOOKAHEAD) return true;
       const c = u.w ? u.c : SPACE;
       let next = state.next.get(c);
       if (!next) state.next.set(c, next = advance(state, c, this.#dfa.known));
