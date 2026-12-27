@@ -1,11 +1,13 @@
 # Push a tag v1.2.3 to publish. Each registry uses OIDC trusted publishing (no stored tokens);
 # configure it once per registry for this repository and workflow. See PUBLISHING.md.
+# npm and pub.dev run only once the repository variables NPM_TRUSTED / PUB_TRUSTED are 'true'.
 name: Release
 on:
   push: { tags: ['v*'] }
 permissions: { contents: read, id-token: write }
 jobs:
   npm:
+    if: vars.NPM_TRUSTED == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +37,7 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: ghcr.io/${{ github.repository }}:latest,ghcr.io/${{ github.repository }}:${{ github.ref_name }}
   pub:
+    if: vars.PUB_TRUSTED == 'true'
     uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
     with: { working-directory: packages/dart }
     permissions: { id-token: write }
