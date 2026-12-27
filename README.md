@@ -76,7 +76,7 @@ The Express middleware never checks keys that look like passwords, tokens, secre
 
 ### Categories and direction
 
-- `category`: `hate`, `religion`, `threat`, `sexual`, `vulgar` or `insult`; `custom` for words you add. Insults built on sex or prostitution are `sexual`. Assigned by rules in `data/categories.conf`; what no rule matches is `insult`. Not reviewed word by word.
+- `category`: `hate`, `religion`, `threat`, `sexual`, `vulgar` or `insult`; `custom` for words you add. Insults built on sex or prostitution are `sexual`. Assigned by rules in `data/categories.conf`; what no rule matches is `insult`. Each word has one category, so choose every kind you want to block: curses that mix religion and sex count as `religion`. Not reviewed word by word.
 - `directed`: a second-person word (`you`, `يا`, `tú`) is next to the match. Available for the 24 languages with an `address:` line in `data/`; always `false` for the rest. On labelled Arabic posts, mild matches were right 80% of the time, and 92% when directed.
 
 With `html: true`, prefer `check` and `find`: `censor` replaces the whole match, including any tag inside it.
@@ -152,7 +152,15 @@ Measured with `languages: ['ar', 'en'], minSeverity: 2` on labelled social media
 | [Algerian Arabizi](https://github.com/Imene1/Arabizi-offensive-language) | 4,201 | 91.7% | 17.9% | 0.7% |
 | [Mixed (OffensEval 2020)](https://huggingface.co/datasets/khalidalt/offenseval_2020_ar) | 7,811 | 96.2% | 34.3% | 0.3% |
 
-Recall is low because these labels also cover hate and hostility that contain no swear word, which a word filter cannot see. We took vocabulary and false positives from these same datasets, so expect somewhat lower results on unseen text.
+Recall is low because these labels also cover hate and hostility that contain no swear word, which a word filter cannot see. We took vocabulary and false positives from these same datasets, so they flatter the filter. On datasets we had never used, measured on halves we did not look at:
+
+| Unseen dataset | Posts | Precision | Recall | Clean posts flagged |
+|---|---|---|---|---|
+| [Sudanese (SudaHate)](https://github.com/ismailateam/-SudaHate-Sudanese-Hate-Speech-and-Abusive-Dataset) | 3,391 | 96.7% | 5.7% | 0.08% |
+| [Mixed (OSACT5 validation)](https://huggingface.co/datasets/arbml/Arabic_Hate_Speech) | 628 | 100% (16 of 16) | 8.1% | 0% |
+| [Algerian (AAAC)](https://github.com/AAAC-Corpus/AAAC), hate or safe | 974 | 1 of 1 | 0.6% | 0% |
+
+**What it flags is almost always right, but do not rely on it to find all abuse.** Most missed posts we read in the other halves were political or ethnic hostility without a swear word. We used those halves to add words, and kept the measured ones closed.
 
 ## Coverage
 

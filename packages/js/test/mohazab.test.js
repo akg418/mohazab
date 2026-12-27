@@ -65,7 +65,8 @@ test('time grows linearly', () => {
   const time = (s) => Math.min(...[1, 2, 3].map(() => { const t = performance.now(); f.find(s); return performance.now() - t; }));
   for (const s of ['b ', 'و ', '草', 'a', 'k0s ', '***a', 'class ', 'damn', 'damn class ']) {
     f.find(s.repeat(1000));
-    const ratio = time(s.repeat(16000)) / time(s.repeat(2000)); // 8 when linear, 64 when quadratic
+    let ratio; // 8 when linear, 64 when quadratic; a busy machine gets more tries
+    for (let i = 0; i < 5 && !(ratio < 24); i++) ratio = time(s.repeat(16000)) / time(s.repeat(2000));
     assert.ok(ratio < 24, `${s}: ${ratio}`);
   }
 });

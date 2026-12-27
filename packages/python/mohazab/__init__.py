@@ -96,7 +96,10 @@ def _characters(text):
 def _scan(text, html=False):
     units = []
     for ch, i, end in _characters(text) if html else ((ch, i, i + 1) for i, ch in enumerate(text)):
-        if ch >= "\x80" and _in(ord(ch), _DROP, _DROP_LO): continue
+        if ch >= "\x80" and _in(ord(ch), _DROP, _DROP_LO):
+            # Vowel marks and tatweel belong to the letter before them, so that masking covers them.
+            if units and units[-1].e == i and ("\u0300" <= ch < "\u0370" or "\u0591" <= ch < "\u06ee"): units[-1].e = end
+            continue
         for c in _FOLD.get(ch, ch):
             units.append(_Unit(c, i, end, "A" <= ch <= "Z", "a" <= ch <= "z"))
     for k in range(len(units) - 1, -1, -1):

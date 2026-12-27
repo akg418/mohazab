@@ -38,7 +38,9 @@ foreach (['b ', 'و ', '草', 'a'] as $s) {
         return $best;
     };
     $time(1000);
-    $same($time(8000) / $time(1000) < 24, true, "linear time: $s"); // 8 when linear, 64 when quadratic
+    // 8 when linear, 64 when quadratic; a busy machine gets more tries
+    for ($i = 0; $i < 5 && ($ratio = $time(8000) / $time(1000)) >= 24; $i++);
+    $same($ratio < 24, true, "linear time: $s");
 }
 foreach ($spec('scores') as [$text, $want]) {
     $same(abs(\Mohazab\Score::of($text) - $want) < 1e-3, true, "score $text");

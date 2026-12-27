@@ -79,7 +79,11 @@ func TestTimeGrowsLinearly(t *testing.T) {
 			return best
 		}
 		spent(1000)
-		if ratio := float64(spent(16000)) / float64(spent(2000)); ratio > 24 { // 8 when linear, 64 when quadratic
+		ratio := 99.0 // 8 when linear, 64 when quadratic; a busy machine gets more tries
+		for i := 0; i < 5 && ratio > 24; i++ {
+			ratio = float64(spent(16000)) / float64(spent(2000))
+		}
+		if ratio > 24 {
 			t.Errorf("%q: %v", s, ratio)
 		}
 	}

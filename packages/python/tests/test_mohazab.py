@@ -29,8 +29,10 @@ class Tests(unittest.TestCase):
         f = Mohazab()
         for s in "b ", "و ", "草", "a":
             f.find(s * 1000)
-            small, big = (min(timeit.repeat(lambda: f.find(s * n), number=1, repeat=3)) for n in (1000, 8000))
-            self.assertLess(big / small, 24, s)  # 8 when linear, 64 when quadratic
+            for _ in range(5):  # a busy machine gets more tries
+                small, big = (min(timeit.repeat(lambda: f.find(s * n), number=1, repeat=3)) for n in (1000, 8000))
+                if big / small < 24: break  # 8 when linear, 64 when quadratic
+            else: self.fail(f"{s!r}: {big / small}")
 
     def test_score(self):
         for text, expected in json.loads((SPEC / "scores.json").read_text("utf-8")):

@@ -56,6 +56,8 @@ function info(ch) {
   if (!v) {
     const n = cp(ch), dropped = n > 127 && inRanges(n, data.drop);
     v = {
+      // Vowel marks and tatweel belong to the letter before them, so that masking covers them.
+      mark: dropped && ((n >= 0x300 && n < 0x370) || (n >= 0x591 && n < 0x6ee)),
       out: dropped ? [] : [...(FOLD.get(ch) ?? ch)].map((c) => ({ c, w: isWord(c), k: isWord(c) ? 0 : kind(c) })),
       up: ch >= 'A' && ch <= 'Z', low: ch >= 'a' && ch <= 'z',
     };
@@ -93,7 +95,8 @@ export function scan(text, html = false) {
       const m = markup(text, i);
       if (m) [end, ch] = [i + m[0], m[1]];
     }
-    const { out, up, low } = info(ch);
+    const { out, up, low, mark } = info(ch);
+    if (mark && units.length && units[units.length - 1].e === i) units[units.length - 1].e = end;
     for (let k = 0; k < out.length; k++) units.push({ c: out[k].c, s: i, e: end, w: out[k].w, k: out[k].k, up, low, run: 0 });
     i = end;
   }

@@ -102,9 +102,9 @@ class _Unit {
 
   /// What the prefilter reads: the letter, a space for a gap, or 0 for symbols only the full search understands.
   late final int key;
-  final int c, s, e;
+  final int c, s;
   final bool w, up, low;
-  int run = 0;
+  int e, run = 0;
 }
 
 final _entity = RegExp('&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|nbsp|shy|zwnj));?');
@@ -152,7 +152,11 @@ List<_Unit> _scan(String text, [bool html = false]) {
   for (final (ch, end) in html ? _characters(text) : _plain(text)) {
     final start = at;
     at = end;
-    if (ch >= 128 && _Data.inside(ch, _data.drop)) continue;
+    if (ch >= 128 && _Data.inside(ch, _data.drop)) {
+      // Vowel marks and tatweel belong to the letter before them, so that masking covers them.
+      if (units.isNotEmpty && units.last.e == start && (ch >= 0x300 && ch < 0x370 || ch >= 0x591 && ch < 0x6ee)) units.last.e = end;
+      continue;
+    }
     for (final c in _data.fold[ch] ?? [ch]) {
       units.add(_Unit(c, start, at, ch >= 65 && ch <= 90, ch >= 97 && ch <= 122));
     }

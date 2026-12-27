@@ -189,6 +189,10 @@ func scan(text string, html bool) []unit {
 			}
 		}
 		if ch >= 128 && in(ch, drop) {
+			// Vowel marks and tatweel belong to the letter before them, so that masking covers them.
+			if n := len(units); n > 0 && units[n-1].e == i && (ch >= 0x300 && ch < 0x370 || ch >= 0x591 && ch < 0x6ee) {
+				units[n-1].e = i + size
+			}
 			continue
 		}
 		u := unit{c: ch, s: i, e: i + size, up: ch >= 'A' && ch <= 'Z', low: ch >= 'a' && ch <= 'z'}

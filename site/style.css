@@ -41,7 +41,7 @@ mark.on { background: #fbdbe0; }
 .margin h2 { color: var(--pen); }
 #notes { list-style: none; padding: 0; color: var(--pen); }
 #notes li { padding-block: .6rem; }
-#notes b { display: block; font: 700 1.6rem/1.5 Ruqaa, serif; overflow-wrap: anywhere; }
+#notes b { display: block; font-size: 1.2rem; font-weight: 700; line-height: 1.7; overflow-wrap: anywhere; }
 #notes span { display: block; font-size: .875rem; line-height: 1.6; }
 #summary { font-size: .95rem; }
 

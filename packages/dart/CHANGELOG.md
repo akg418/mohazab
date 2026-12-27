@@ -1,3 +1,8 @@
+## Unreleased
+
+- Masking now covers a vowel mark or tatweel at the end of a word.
+- More Sudanese and Gulf insults.
+
 ## 0.2.1
 
 - Fixed: since 0.2.0, time grew with the square of the length on repetitive text such as `b b b`. It is linear again, and tested.

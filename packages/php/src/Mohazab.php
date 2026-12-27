@@ -556,7 +556,12 @@ final class Mohazab
             $start = $at;
             [$ch, $size] = $html ? $ch : [$ch, strlen($ch)];
             $at += $size;
-            if (strlen($ch) > 1 && self::in(mb_ord($ch, 'UTF-8'), self::$data['drop'])) {
+            if (strlen($ch) > 1 && self::in($code = mb_ord($ch, 'UTF-8'), self::$data['drop'])) {
+                // Vowel marks and tatweel belong to the letter before them, so that masking covers them.
+                $n = count($units) - 1;
+                if ($n >= 0 && $units[$n]['e'] === $start && (($code >= 0x300 && $code < 0x370) || ($code >= 0x591 && $code < 0x6ee))) {
+                    $units[$n]['e'] = $at;
+                }
                 continue;
             }
             foreach (self::$fold[$ch] ?? [$ch] as $c) {

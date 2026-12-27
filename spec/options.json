@@ -55,5 +55,9 @@
 [{"categories":["sexual"]},"ya sharmoota ya 3ars",[["sharmoota","sharmoota","ar",3,"sexual",true],["ya 3ars","ya 3ars","ar",3,"sexual",true]],"ya ********* *******"],
 [{"categories":["sexual"]},"whore",[["whore","whore","en",2,"sexual",false]],"*****"],
 [{"categories":["insult"]},"يا كلب",[["يا كلب","يا كلب","ar",2,"insult",true]],"******"],
-[{"categories":["sexual"]},"يا كلب",[],"يا كلب"]
+[{"categories":["sexual"]},"يا كلب",[],"يا كلب"],
+[{},"إنت غَبِيٌّ؟",[["غبي","غَبِيٌّ","ar",1,"insult",true]],"إنت *******؟"],
+[{},"غبيـــ جدا",[["غبي","غبيـــ","ar",1,"insult",false]],"****** جدا"],
+[{"categories":["sexual"]},"3asba lik",[["3asba lik","3asba lik","ar",3,"sexual",false]],"*********"],
+[{"html":true},"<b>idiot</b>",[["idiot","idiot","en",1,"insult",false]],"<b>*****</b>"]
 ]

@@ -50,7 +50,11 @@ void main() {
       }
 
       time(4000);
-      expect(time(16000) / time(2000), lessThan(24), reason: s); // 8 when linear, 64 when quadratic
+      var ratio = 99.0; // 8 when linear, 64 when quadratic; a busy machine gets more tries
+      for (var i = 0; i < 5 && ratio > 24; i++) {
+        ratio = time(16000) / time(2000);
+      }
+      expect(ratio, lessThan(24), reason: s);
     }
   });
 
