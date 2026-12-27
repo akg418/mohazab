@@ -1,4 +1,5 @@
 name: Hebrew
+address: אתה את אתם
 prefixes: ה ו ל ב ש
 [3]
 כוס אמא {של,שלך}

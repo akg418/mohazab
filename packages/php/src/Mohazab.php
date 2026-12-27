@@ -15,6 +15,15 @@ final class Mohazab
     /** These two keep hostile input linear. */
     private const MAX_WILD = 3;
     private const MAX_HOPS = 3;
+    private const LONGEST_CUE = 8;
+    private const MAX_STATES = 10000;
+    private const CATEGORIES = ['h' => 'hate', 'r' => 'religion', 't' => 'threat', 's' => 'sexual', 'v' => 'vulgar', 'i' => 'insult'];
+    private const TAG = '~\G<(?:!--|/?([a-zA-Z][a-zA-Z0-9]{0,20}))[^<>]{0,300}>~u';
+    private const ENTITY = '~\G&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|nbsp|shy|zwnj));?~';
+    private const NAMED = ['amp' => '&', 'lt' => '<', 'gt' => '>', 'quot' => '"', 'nbsp' => ' ', 'shy' => "\u{ad}", 'zwnj' => "\u{200c}"];
+    /** Tags that do not break a word: f<b>oo</b>. Any other tag separates words. */
+    private const INLINE = ['a', 'abbr', 'b', 'bdi', 'bdo', 'big', 'code', 'del', 'em', 'font', 'i', 'ins', 'kbd', 'mark', 's', 'small',
+        'span', 'strike', 'strong', 'sub', 'sup', 'tt', 'u', 'wbr'];
     private const GRAWLIX = '@#$%&!';
     private const STYLES = ['full', 'first', 'edges', 'vowels', 'grawlix'];
     private const START = ['native' => 0, 'digits' => 0, 'wild' => 0, 'seps' => 0, 'seg' => 0, 'blank' => false,
@@ -39,6 +48,14 @@ final class Mohazab
     /** @var array<string, true> */
     private array $prefixes = [];
     private Node $allow;
+    /** @var array<string, array<string, true>> second-person words by language */
+    private array $cues = ['custom' => []];
+    /** @var array{State, State}|null prefilter start states: *words* only, and every word */
+    private ?array $dfa = null;
+    /** @var array<string, State> */
+    private array $known = [];
+    private static State $dead;
+    private static State $hit;
     private int $order = 0;
     private int $from = 0;
     private string $text = '';
@@ -53,6 +70,8 @@ final class Mohazab
      * @param list<string> $allow never flagged, same notation
      * @param string $maskStyle full, first, edges, vowels or grawlix
      * @param bool $quran accept words written with the exact vocalisation they have in the Quran
+     * @param list<string>|null $categories only flag these kinds, and your own words; null = all
+     * @param bool $html read through tags and character references
      */
     public function __construct(
         ?array $languages = null,
@@ -62,9 +81,14 @@ final class Mohazab
         private readonly string $mask = '*',
         private readonly string $maskStyle = 'full',
         private readonly bool $quran = false,
+        ?array $categories = null,
+        private readonly bool $html = false,
     ) {
         if (!in_array($maskStyle, self::STYLES, true)) {
             throw new \InvalidArgumentException("Unknown maskStyle: $maskStyle");
+        }
+        if ($wrong = array_diff($categories ?? [], self::CATEGORIES)) {
+            throw new \InvalidArgumentException('Unknown category: ' . implode(', ', $wrong));
         }
         self::load();
         $this->root = new Node();
@@ -81,15 +105,21 @@ final class Mohazab
             $pre = array_map(self::fold(...), $lang['pre']);
             $suf = array_map(self::fold(...), $lang['suf']);
             $this->prefixes += array_fill_keys($pre, true);
+            $this->cues[$lang['code']] = array_fill_keys(array_map(self::fold(...), $lang['you']), true);
+            $this->cues['custom'] += $this->cues[$lang['code']];
             foreach ($lang['words'] as $item) {
-                $raw = substr($item, 1);
+                $raw = substr($item, 2);
+                $category = self::CATEGORIES[$item[1]];
+                if ((int) $item[0] < $this->minSeverity || ($categories !== null && !in_array($category, $categories, true))) {
+                    continue;
+                }
                 if ($raw[0] === '~') {
                     if ($languages === null) {
                         continue;
                     }
                     $raw = substr($raw, 1);
                 }
-                self::insert($this->trie($raw), $raw, ['lang' => $lang['code'], 'severity' => (int) $item[0],
+                self::insert($this->trie($raw), $raw, ['lang' => $lang['code'], 'category' => $category, 'severity' => (int) $item[0],
                     'pre' => $pre, 'suf' => $suf, 'order' => $this->order++]);
             }
             foreach ($lang['allow'] as $raw) {
@@ -102,8 +132,9 @@ final class Mohazab
 
     public function add(string ...$words): self
     {
+        $this->dfa = null;
         foreach ($words as $raw) {
-            self::insert($this->trie($raw), $raw, ['lang' => 'custom', 'severity' => 3, 'pre' => [], 'suf' => [], 'order' => $this->order++]);
+            self::insert($this->trie($raw), $raw, ['lang' => 'custom', 'category' => 'custom', 'severity' => 3, 'pre' => [], 'suf' => [], 'order' => $this->order++]);
         }
         return $this;
     }
@@ -148,18 +179,19 @@ final class Mohazab
         $text = mb_scrub($text, 'UTF-8');
         $hits = $this->hits($text, false);
         $units = $this->units;
-        return array_map(static function (array $h) use ($units, $text): MatchResult {
+        return array_map(function (array $h) use ($units, $text): MatchResult {
             $start = $units[$h[0]]['s'];
             $end = $units[$h[1] - 1]['e'];
-            return new MatchResult($h[2]['word'], substr($text, $start, $end - $start), $h[2]['lang'], $h[3], $start, $end);
+            return new MatchResult($h[2]['word'], substr($text, $start, $end - $start), $h[2]['lang'], $h[3], $start, $end,
+                $h[4], $this->directed($h[0], $h[1], $this->cues[$h[2]['lang']]));
         }, $hits);
     }
 
-    /** @return list<array{int, int, array<string, mixed>, int}> */
+    /** @return list<array{int, int, array<string, mixed>, int, string}> */
     private function hits(string $text, bool $firstOnly): array
     {
         $this->text = $text;
-        $this->units = $units = self::scan($text);
+        $this->units = $units = self::scan($text, $this->html);
         $spans = null;
         $out = [];
         foreach ($units as $i => $u) {
@@ -169,10 +201,17 @@ final class Mohazab
             if (!$u['w'] && !self::starter($u['c'])) {
                 continue;
             }
+            if (!$this->possible($i, true)) {
+                continue;
+            }
+            $bounded = $this->canStart($i);
+            if (!$bounded && !$this->possible($i, false)) {
+                continue;
+            }
             $this->from = $i;
             $this->best = null;
             $this->walk($this->inside, $i, '', self::START, 0);
-            if ($this->canStart($i)) {
+            if ($bounded) {
                 $this->walk($this->root, $i, '', self::START, 0);
             }
             if (!$this->best) {
@@ -190,17 +229,133 @@ final class Mohazab
                 continue;
             }
             if ($firstOnly) {
-                return [[$a, $b, $e, $e['severity']]];
+                return [[$a, $b, $e, $e['severity'], $e['category']]];
             }
             $n = count($out) - 1;
             if ($n >= 0 && $a < $out[$n][1]) {
                 $out[$n][1] = max($out[$n][1], $b);
-                $out[$n][3] = max($out[$n][3], $e['severity']);
+                if ($e['severity'] > $out[$n][3]) {
+                    $out[$n][3] = $e['severity'];
+                    $out[$n][4] = $e['category'];
+                }
             } else {
-                $out[] = [$a, $b, $e, $e['severity']];
+                $out[] = [$a, $b, $e, $e['severity'], $e['category']];
             }
         }
         return $out;
+    }
+
+    /**
+     * False when no word can begin at $from. The prefilter is a lazily built DFA over the tries, as in RE2. It follows
+     * a superset of the matcher's moves, so a dead state proves that no word starts here and skips the search.
+     */
+    private function possible(int $from, bool $bounded): bool
+    {
+        if (!$this->dfa || count($this->known) > self::MAX_STATES) {
+            $this->known = [];
+            $this->dfa = [new State([[$this->inside, []]]), new State([[$this->inside, []], [$this->root, []]])];
+        }
+        $state = $this->dfa[$bounded ? 1 : 0];
+        for ($i = $from, $n = count($this->units); $i < $n; $i++) {
+            $c = $this->units[$i]['key'];
+            if ($c === null) {
+                return true;
+            }
+            $state = $state->next[$c] ??= $this->advance($state, $c);
+            if ($state === self::$hit) {
+                return true;
+            }
+            if ($state === self::$dead) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    private function advance(State $state, string $c): State
+    {
+        $nodes = [];
+        $put = static function (Node $node, array $last) use (&$nodes): void {
+            $id = spl_object_id($node);
+            $nodes[$id] = [$node, ($nodes[$id][1] ?? []) + $last];
+        };
+        foreach ($state->nodes as [$node, $last]) {
+            $space = $node->next[' '] ?? null;
+            if ($c === ' ') {
+                $put($node, $last);
+                if ($space) {
+                    $put($space, [' ' => true]);
+                }
+                continue;
+            }
+            $alts = self::$alts[$c] ?? [];
+            foreach ([$c, ...$alts, ...(self::$homo[$c] ?? [])] as $a) {
+                if (isset($node->next[$a])) {
+                    $put($node->next[$a], [$a => true]);
+                }
+                if (isset($space->next[$a])) {
+                    $put($space->next[$a], [$a => true]);
+                }
+            }
+            foreach ($last as $l => $_) {
+                if ((string) $l === $c || in_array((string) $l, $alts, true)) {
+                    $put($node, [$l => true]);
+                }
+            }
+        }
+        if (!$nodes) {
+            return self::$dead;
+        }
+        $key = '';
+        foreach ($nodes as $id => [$node, $last]) {
+            if ($node->entries) {
+                return self::$hit;
+            }
+            $key .= $id . implode('', array_keys($last)) . ' ';
+        }
+        return $this->known[$key] ??= new State(array_values($nodes));
+    }
+
+    /**
+     * Is a second-person word next to units $a..$b: up to 3 words before, 2 after, or inside?
+     *
+     * @param array<string, true> $cues
+     */
+    private function directed(int $a, int $b, array $cues): bool
+    {
+        if (!$cues) {
+            return false;
+        }
+        foreach ([[$a - 1, -1, 3], [$b, 1, 2]] as [$i, $step, $words]) {
+            for (; $words > 0; $words--) {
+                for ($gap = 0; isset($this->units[$i]) && !$this->units[$i]['w']; $i += $step) {
+                    if (++$gap > self::LONGEST_CUE) {
+                        continue 3;
+                    }
+                }
+                $s = '';
+                for ($letters = 0; isset($this->units[$i]) && $this->units[$i]['w']; $i += $step) {
+                    if (++$letters > self::LONGEST_CUE) {
+                        continue 3;
+                    }
+                    $s = $step < 0 ? $this->units[$i]['c'] . $s : $s . $this->units[$i]['c'];
+                }
+                if (isset($cues[$s])) {
+                    return true;
+                }
+            }
+        }
+        $s = '';
+        for ($i = $a; $i <= $b; $i++) {
+            if ($i < $b && $this->units[$i]['w']) {
+                $s .= $this->units[$i]['c'];
+            } elseif (isset($cues[$s])) {
+                return true;
+            } else {
+                $s = '';
+            }
+        }
+        return false;
     }
 
     /** The whole vocalised word around units a..b, without tatweel and pause marks. */
@@ -284,6 +439,8 @@ final class Mohazab
             self::$homo[$b][] = $a;
         }
         self::$quranWords = array_flip($data['quran']);
+        self::$dead = new State([]);
+        self::$hit = new State([]);
         self::$data = $data;
     }
 
@@ -361,19 +518,50 @@ final class Mohazab
         };
     }
 
-    /** @return list<array{c:string,s:int,e:int,w:bool,up:bool,low:bool,run:int}> */
-    private static function scan(string $text): array
+    /**
+     * Each character with its byte length, reading through tags and character references.
+     *
+     * @return iterable<array{string, int}>
+     */
+    private static function characters(string $text): iterable
     {
+        for ($i = 0, $n = strlen($text); $i < $n; $i += $size) {
+            $byte = ord($text[$i]);
+            $size = $byte < 0x80 ? 1 : ($byte < 0xe0 ? 2 : ($byte < 0xf0 ? 3 : 4));
+            $ch = substr($text, $i, $size);
+            if ($ch === '<' && preg_match(self::TAG, $text, $m, 0, $i)) {
+                $ch = !isset($m[1]) || in_array(strtolower($m[1]), self::INLINE, true) ? "\u{200b}" : "\n";
+                $size = strlen($m[0]);
+            } elseif ($ch === '&' && preg_match(self::ENTITY, $text, $m, PREG_UNMATCHED_AS_NULL, $i)) {
+                $code = $m[1] !== null ? (int) $m[1] : (int) hexdec($m[2] ?? '0');
+                $read = isset($m[3]) ? self::NAMED[$m[3]] : ($code > 0 ? mb_chr($code, 'UTF-8') : false);
+                if ($read !== false) {
+                    $ch = $read;
+                    $size = strlen($m[0]);
+                }
+            }
+            yield [$ch, $size];
+        }
+    }
+
+    /** @internal @return list<array{c:string,s:int,e:int,w:bool,key:?string,up:bool,low:bool,run:int}> */
+    public static function scan(string $text, bool $html = false): array
+    {
+        self::load();
         $units = [];
         $at = 0;
-        foreach (mb_str_split($text, 1, 'UTF-8') as $ch) {
+        foreach ($html ? self::characters($text) : mb_str_split($text, 1, 'UTF-8') as $ch) {
             $start = $at;
-            $at += strlen($ch);
+            [$ch, $size] = $html ? $ch : [$ch, strlen($ch)];
+            $at += $size;
             if (strlen($ch) > 1 && self::in(mb_ord($ch, 'UTF-8'), self::$data['drop'])) {
                 continue;
             }
             foreach (self::$fold[$ch] ?? [$ch] as $c) {
-                $units[] = ['c' => $c, 's' => $start, 'e' => $at, 'w' => self::isWord($c),
+                $w = self::isWord($c);
+                // What the prefilter reads: the letter, a space for a gap, or null for symbols only the full search understands.
+                $key = $w ? $c : (isset(self::$alts[$c]) || isset(self::WILD[$c]) || isset(self::WEAK_WILD[$c]) || mb_ord($c, 'UTF-8') >= 0x1f000 ? null : ' ');
+                $units[] = ['c' => $c, 's' => $start, 'e' => $at, 'w' => $w, 'key' => $key,
                     'up' => strlen($ch) === 1 && ctype_upper($ch), 'low' => strlen($ch) === 1 && ctype_lower($ch), 'run' => 0];
             }
         }
@@ -507,9 +695,6 @@ final class Mohazab
      */
     private function accept(array $e, int $to, array $st): void
     {
-        if ($e['severity'] < $this->minSeverity) {
-            return;
-        }
         if ($this->best) {
             [$b, $o] = $this->best;
             if ($to < $b || ($to === $b && ($e['severity'] < $o['severity']

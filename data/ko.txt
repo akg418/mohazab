@@ -1,4 +1,5 @@
 name: Korean
+address: 너 넌 니 네
 [3]
 *짱깨*
 *짱개*

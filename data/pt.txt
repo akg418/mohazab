@@ -1,4 +1,5 @@
 name: Portuguese
+address: voce vc tu te voces es
 suffixes: s
 [3]
 fudid{o,a,os,as}

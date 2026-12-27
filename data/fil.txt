@@ -1,4 +1,5 @@
 name: Filipino / Tagalog
+address: ka mo ikaw kayo
 [3]
 kingina
 king ina

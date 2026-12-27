@@ -6,7 +6,10 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"regexp"
+	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -24,6 +27,7 @@ const (
 	grawlix    = "@#$%&!"
 	maxWild    = 3 // these two keep hostile input linear
 	maxHops    = 3
+	longestCue = 8
 )
 
 type language struct {
@@ -31,6 +35,7 @@ type language struct {
 	Name  string   `json:"name"`
 	Pre   []string `json:"pre"`
 	Suf   []string `json:"suf"`
+	You   []string `json:"you"`
 	Words []string `json:"words"`
 	Allow []string `json:"allow"`
 }
@@ -118,26 +123,84 @@ type unit struct {
 	c          rune
 	s, e, run  int
 	w, up, low bool
+	key        rune // what the prefilter reads: the letter, a space for a gap, or 0 for symbols only the full search understands
 }
 
-func scan(text string) []unit {
+func keyOf(c rune, word bool) rune {
+	if word {
+		return c
+	}
+	if _, ok := alts[c]; ok || c >= 0x1f000 || strings.ContainsRune(strongWild, c) || strings.ContainsRune(weakWild, c) {
+		return 0
+	}
+	return space
+}
+
+var (
+	entity = regexp.MustCompile(`^&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|nbsp|shy|zwnj));?`)
+	named  = map[string]rune{"amp": '&', "lt": '<', "gt": '>', "quot": '"', "nbsp": ' ', "shy": 0xad, "zwnj": 0x200c}
+	tag    = regexp.MustCompile(`^<(?:!--|/?([a-zA-Z][a-zA-Z0-9]{0,20}))[^<>]{0,300}>`)
+	// Tags that do not break a word: f<b>oo</b>. Any other tag separates words.
+	inline = " a abbr b bdi bdo big code del em font i ins kbd mark s small span strike strong sub sup tt u wbr "
+)
+
+// markup reads the tag or character reference that starts s: its length and
+// the character it stands for. The length is 0 if there is none.
+func markup(s string) (int, rune) {
+	if s[0] == '<' {
+		m := tag.FindStringSubmatch(s)
+		if m == nil {
+			return 0, 0
+		}
+		if m[1] == "" || strings.Contains(inline, " "+strings.ToLower(m[1])+" ") {
+			return len(m[0]), 0x200b
+		}
+		return len(m[0]), '\n'
+	}
+	m := entity.FindStringSubmatch(s)
+	if m == nil {
+		return 0, 0
+	}
+	if m[3] != "" {
+		return len(m[0]), named[m[3]]
+	}
+	digits, base := m[1], 10
+	if digits == "" {
+		digits, base = m[2], 16
+	}
+	n, _ := strconv.ParseInt(digits, base, 32)
+	if n < 1 || !utf8.ValidRune(rune(n)) {
+		return 0, 0
+	}
+	return len(m[0]), rune(n)
+}
+
+func scan(text string, html bool) []unit {
 	units := make([]unit, 0, len(text))
-	for i, ch := range text {
+	for i, size := 0, 0; i < len(text); i += size {
+		ch := rune(text[i])
+		size = 1
+		if ch >= 128 {
+			ch, size = utf8.DecodeRuneInString(text[i:])
+		}
+		if html && (ch == '<' || ch == '&') {
+			if n, c := markup(text[i:]); n > 0 {
+				ch, size = c, n
+			}
+		}
 		if ch >= 128 && in(ch, drop) {
 			continue
-		}
-		size := utf8.RuneLen(ch)
-		if ch == utf8.RuneError {
-			_, size = utf8.DecodeRuneInString(text[i:])
 		}
 		u := unit{c: ch, s: i, e: i + size, up: ch >= 'A' && ch <= 'Z', low: ch >= 'a' && ch <= 'z'}
 		if f, ok := folds[ch]; ok {
 			for _, c := range f {
 				u.c, u.w = c, isWord(c)
+				u.key = keyOf(c, u.w)
 				units = append(units, u)
 			}
 		} else {
 			u.w = isWord(ch)
+			u.key = keyOf(ch, u.w)
 			units = append(units, u)
 		}
 	}
@@ -159,7 +222,7 @@ func starter(c rune) bool {
 
 func fold(s string) string {
 	var b strings.Builder
-	for _, u := range scan(s) {
+	for _, u := range scan(s, false) {
 		if u.w || starter(u.c) {
 			b.WriteRune(u.c)
 		} else {
@@ -170,7 +233,7 @@ func fold(s string) string {
 }
 
 type entry struct {
-	word, lang, strict            string
+	word, lang, strict, category  string
 	left, right, exact, cjk, wide bool
 	len, severity, order          int
 	pre, suf                      []string
@@ -179,6 +242,196 @@ type entry struct {
 type node struct {
 	next    map[rune]*node
 	entries []*entry
+}
+
+// The prefilter is a lazily built DFA over the tries, as in RE2. It follows a
+// superset of the matcher's moves, so a dead state proves that no word starts
+// here and skips the search.
+type dfa struct {
+	known        map[string]*dstate
+	inside, both *dstate
+}
+
+type dstate struct {
+	nodes []reached
+	next  map[rune]*dstate
+}
+
+// reached is a trie node and the letters that may have led to it.
+type reached struct {
+	n    *node
+	last string
+}
+
+const maxStates = 10000
+
+var dead, found = &dstate{}, &dstate{}
+
+func newState(nodes ...reached) *dstate { return &dstate{nodes, map[rune]*dstate{}} }
+
+func (d *dfa) advance(s *dstate, c rune) *dstate {
+	var nodes []reached
+	put := func(n *node, last rune) {
+		for i := range nodes {
+			if nodes[i].n == n {
+				if last != 0 && !strings.ContainsRune(nodes[i].last, last) {
+					nodes[i].last += string(last)
+				}
+				return
+			}
+		}
+		r := reached{n: n}
+		if last != 0 {
+			r.last = string(last)
+		}
+		nodes = append(nodes, r)
+	}
+	for _, r := range s.nodes {
+		sp := r.n.next[space]
+		if c == space {
+			if r.last == "" {
+				put(r.n, 0)
+			}
+			for _, l := range r.last {
+				put(r.n, l)
+			}
+			if sp != nil {
+				put(sp, space)
+			}
+			continue
+		}
+		alt := alts[c]
+		read := func(a rune) {
+			if t := r.n.next[a]; t != nil {
+				put(t, a)
+			}
+			if sp != nil && sp.next[a] != nil {
+				put(sp.next[a], a)
+			}
+		}
+		read(c)
+		for _, a := range alt {
+			read(a)
+		}
+		for _, a := range homo[c] {
+			read(a)
+		}
+		for _, l := range r.last {
+			if l == c || strings.ContainsRune(alt, l) {
+				put(r.n, l)
+			}
+		}
+	}
+	if len(nodes) == 0 {
+		return dead
+	}
+	var key strings.Builder
+	for _, r := range nodes {
+		if len(r.n.entries) > 0 {
+			return found
+		}
+		fmt.Fprintf(&key, "%p%s ", r.n, r.last)
+	}
+	t := d.known[key.String()]
+	if t == nil {
+		t = newState(nodes...)
+		d.known[key.String()] = t
+	}
+	return t
+}
+
+// possible reports whether a word may begin at u[from].
+func (d *dfa) possible(u []unit, from int, bounded bool) bool {
+	s := d.inside
+	if bounded {
+		s = d.both
+	}
+	for i := from; i < len(u); i++ {
+		c := u[i].key
+		if c == 0 {
+			return true
+		}
+		t := s.next[c]
+		if t == nil {
+			t = d.advance(s, c)
+			s.next[c] = t
+		}
+		if t == found {
+			return true
+		}
+		if t == dead {
+			return false
+		}
+		s = t
+	}
+	return false
+}
+
+// borrow returns a prefilter no other goroutine is using.
+func (f *Filter) borrow() *dfa {
+	select {
+	case d := <-f.idle:
+		if len(d.known) <= maxStates {
+			return d
+		}
+	default:
+	}
+	return &dfa{map[string]*dstate{}, newState(reached{n: f.inside}), newState(reached{n: f.inside}, reached{n: f.root})}
+}
+
+func (f *Filter) giveBack(d *dfa) {
+	select {
+	case f.idle <- d:
+	default:
+	}
+}
+
+// directed reports whether a second-person word is next to u[a:b]: up to 3
+// words before, 2 after, or inside.
+func directed(u []unit, a, b int, cues map[string]bool) bool {
+	if len(cues) == 0 {
+		return false
+	}
+	near := func(i, step, words int) bool {
+		ok := func(word bool) bool { return i >= 0 && i < len(u) && u[i].w == word }
+		for ; words > 0; words-- {
+			for gap := 0; ok(false); i += step {
+				if gap++; gap > longestCue {
+					return false
+				}
+			}
+			var word []rune
+			for ; ok(true); i += step {
+				if len(word) == longestCue {
+					return false
+				}
+				word = append(word, u[i].c)
+			}
+			if step < 0 {
+				for x, y := 0, len(word)-1; x < y; x, y = x+1, y-1 {
+					word[x], word[y] = word[y], word[x]
+				}
+			}
+			if cues[string(word)] {
+				return true
+			}
+		}
+		return false
+	}
+	if near(a-1, -1, 3) || near(b, 1, 2) {
+		return true
+	}
+	var word []rune
+	for i := a; i <= b; i++ {
+		if i < b && u[i].w {
+			word = append(word, u[i].c)
+		} else if cues[string(word)] {
+			return true
+		} else {
+			word = word[:0]
+		}
+	}
+	return false
 }
 
 func newNode() *node { return &node{next: map[rune]*node{}} }
@@ -259,6 +512,8 @@ type Match struct {
 	Match    string `json:"match"`
 	Language string `json:"language"`
 	Severity int    `json:"severity"`
+	Category string `json:"category"` // hate, religion, threat, sexual, vulgar, insult, or custom for a word you added
+	Directed bool   `json:"directed"` // a second-person word (you, يا, tú) is next to it; false for languages without such a list
 	Start    int    `json:"start"`
 	End      int    `json:"end"`
 }
@@ -272,6 +527,8 @@ type Options struct {
 	Mask        string   // default "*"; longer strings replace the whole match
 	MaskStyle   string   // full (default), first, edges, vowels or grawlix
 	Quran       bool     // accept words written with the exact vocalisation they have in the Quran
+	Categories  []string // only flag these kinds, and your own words; nil = all
+	HTML        bool     // read through tags and character references
 }
 
 // Filter is safe for concurrent use once configured.
@@ -281,12 +538,29 @@ type Filter struct {
 	prefixes    map[string]bool
 	min, order  int
 	mask, style string
-	quran       bool
+	quran, html bool
+	cues        map[string]map[string]bool
+	idle        chan *dfa
 }
+
+var kinds = map[byte]string{'h': "hate", 'r': "religion", 't': "threat", 's': "sexual", 'v': "vulgar", 'i': "insult"}
 
 // New builds a filter. It fails on an unknown language code.
 func New(o Options) (*Filter, error) {
-	f := &Filter{root: newNode(), inside: newNode(), allow: newNode(), prefixes: map[string]bool{}, min: o.MinSeverity, mask: o.Mask, style: o.MaskStyle, quran: o.Quran}
+	f := &Filter{root: newNode(), inside: newNode(), allow: newNode(), prefixes: map[string]bool{}, min: o.MinSeverity, mask: o.Mask, style: o.MaskStyle, quran: o.Quran, html: o.HTML, cues: map[string]map[string]bool{"custom": {}}, idle: make(chan *dfa, runtime.GOMAXPROCS(0))}
+	wanted := map[string]bool{}
+	for _, c := range o.Categories {
+		wanted[c] = true
+	}
+	valid := 0
+	for _, k := range kinds {
+		if wanted[k] {
+			valid++
+		}
+	}
+	if valid != len(wanted) {
+		return nil, fmt.Errorf("mohazab: unknown category in %v", o.Categories)
+	}
 	switch f.style {
 	case "", "full", "first", "edges", "vowels", "grawlix":
 	default:
@@ -305,6 +579,11 @@ func New(o Options) (*Filter, error) {
 			continue
 		}
 		known++
+		f.cues[l.Code] = map[string]bool{}
+		for _, s := range l.You {
+			f.cues[l.Code][fold(s)] = true
+			f.cues["custom"][fold(s)] = true
+		}
 		pre, suf := make([]string, len(l.Pre)), make([]string, len(l.Suf))
 		for i, s := range l.Pre {
 			pre[i] = fold(s)
@@ -314,14 +593,17 @@ func New(o Options) (*Filter, error) {
 			suf[i] = fold(s)
 		}
 		for _, item := range l.Words {
-			raw := item[1:]
+			raw, category := item[2:], kinds[item[1]]
+			if int(item[0]-'0') < f.min || o.Categories != nil && !wanted[category] {
+				continue
+			}
 			if raw[0] == '~' {
 				if o.Languages == nil {
 					continue
 				}
 				raw = raw[1:]
 			}
-			insert(f.trie(raw), raw, entry{lang: l.Code, severity: int(item[0] - '0'), pre: pre, suf: suf, order: f.order})
+			insert(f.trie(raw), raw, entry{lang: l.Code, category: category, severity: int(item[0] - '0'), pre: pre, suf: suf, order: f.order})
 			f.order++
 		}
 		for _, raw := range l.Allow {
@@ -359,8 +641,9 @@ func (f *Filter) canStart(u []unit, i int) bool {
 
 // Add adds words. Not safe to call concurrently with other methods.
 func (f *Filter) Add(words ...string) *Filter {
+	f.idle = make(chan *dfa, cap(f.idle))
 	for _, w := range words {
-		insert(f.trie(w), w, entry{lang: "custom", severity: 3, order: f.order})
+		insert(f.trie(w), w, entry{lang: "custom", category: "custom", severity: 3, order: f.order})
 		f.order++
 	}
 	return f
@@ -382,6 +665,7 @@ func (f *Filter) Check(text string) bool {
 
 type hit struct {
 	a, b, severity int
+	category       string
 	e              *entry
 }
 
@@ -391,13 +675,15 @@ func (f *Filter) Find(text string) []Match {
 	var out []Match
 	for _, h := range hits {
 		s, e := units[h.a].s, units[h.b-1].e
-		out = append(out, Match{h.e.word, text[s:e], h.e.lang, h.severity, s, e})
+		out = append(out, Match{h.e.word, text[s:e], h.e.lang, h.severity, h.category, directed(units, h.a, h.b, f.cues[h.e.lang]), s, e})
 	}
 	return out
 }
 
 func (f *Filter) hits(text string, firstOnly bool) ([]unit, []hit) {
-	units := scan(text)
+	units := scan(text, f.html)
+	pre := f.borrow()
+	defer f.giveBack(pre)
 	var hits []hit
 	var spans [][2]int
 	scanned := false
@@ -409,9 +695,16 @@ next:
 		if !units[i].w && !starter(units[i].c) {
 			continue
 		}
+		if !pre.possible(units, i, true) {
+			continue
+		}
+		bounded := f.canStart(units, i)
+		if !bounded && !pre.possible(units, i, false) {
+			continue
+		}
 		m := matcher{f: f, text: text, u: units, from: i}
 		m.walk(f.inside, i, 0, state{}, 0)
-		if f.canStart(units, i) {
+		if bounded {
 			m.walk(f.root, i, 0, state{}, 0)
 		}
 		if m.best == nil {
@@ -420,7 +713,7 @@ next:
 		if !scanned {
 			spans, scanned = f.allowed(text, units), true
 		}
-		h := hit{i, m.to, m.best.severity, m.best}
+		h := hit{i, m.to, m.best.severity, m.best.category, m.best}
 		for _, s := range spans {
 			if s[0] <= h.a && h.b <= s[1] {
 				continue next
@@ -434,7 +727,9 @@ next:
 		}
 		if n := len(hits); n > 0 && h.a < hits[n-1].b {
 			hits[n-1].b = max(hits[n-1].b, h.b)
-			hits[n-1].severity = max(hits[n-1].severity, h.severity)
+			if h.severity > hits[n-1].severity {
+				hits[n-1].severity, hits[n-1].category = h.severity, h.category
+			}
 		} else {
 			hits = append(hits, h)
 		}
@@ -580,9 +875,6 @@ func (m *matcher) rightOK(e *entry, to int, plain bool) bool {
 }
 
 func (m *matcher) accept(e *entry, to int, st *state) {
-	if e.severity < m.f.min {
-		return
-	}
 	if b := m.best; b != nil && (to < m.to || to == m.to && (e.severity < b.severity || e.severity == b.severity && e.order >= b.order)) {
 		return
 	}

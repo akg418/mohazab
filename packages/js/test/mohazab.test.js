@@ -3,14 +3,36 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Mohazab, censor, check, languages } from '../src/index.js';
 import { mohazab } from '../src/express.js';
+import { score } from '../src/score.js';
 
-const cases = JSON.parse(readFileSync(new URL('../../../spec/conformance.json', import.meta.url)));
+const spec = (name) => JSON.parse(readFileSync(new URL(`../../../spec/${name}.json`, import.meta.url)));
+const cases = spec('conformance');
+const row = (m) => [m.word, m.match, m.language, m.severity, m.category, m.directed];
 
 test('conformance', () => {
   const f = new Mohazab();
   for (const [text, expected] of cases) {
-    assert.deepEqual(f.find(text).map((m) => [m.word, m.match, m.language, m.severity]), expected, text);
+    assert.deepEqual(f.find(text).map(row), expected, text);
   }
+});
+
+test('option cases', () => {
+  for (const [options, text, expected, masked] of spec('options')) {
+    const f = new Mohazab(options);
+    assert.deepEqual([f.find(text).map(row), f.censor(text)], [expected, masked], `${JSON.stringify(options)} ${text}`);
+  }
+  assert.throws(() => new Mohazab({ categories: ['xx'] }), RangeError);
+});
+
+test('score', () => {
+  for (const [text, expected] of spec('scores')) assert.ok(Math.abs(score(text) - expected) < 1e-3, text);
+});
+
+test('words added after use are found', () => {
+  const f = new Mohazab();
+  assert.equal(f.check('foobar'), false);
+  f.add('foobar');
+  assert.equal(f.check('foobar'), true);
 });
 
 test('options', () => {

@@ -1,4 +1,5 @@
 name: Turkish
+address: sen seni sana siz sizi ulan lan
 suffixes: lar ler
 [3]
 =amına

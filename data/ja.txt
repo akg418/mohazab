@@ -1,4 +1,5 @@
 name: Japanese
+address: お前 おまえ あなた
 [3]
 *バカチョン*
 氏ね

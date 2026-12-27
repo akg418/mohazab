@@ -19,6 +19,8 @@ func TestServe(t *testing.T) {
 		code       int
 	}{
 		{`{"text":"you idiot"}`, `"censored":"you *****"`, 200},
+		{`{"text":"you idiot"}`, `"category":"insult","directed":true`, 200},
+		{`{"text":"you idiot"}`, `"score":0.`, 200},
 		{`{"text":"hello"}`, `"matches":[]`, 200},
 		{`{"text":"` + strings.Repeat("a", 51) + `"}`, "longer than 50", 413},
 		{`{"text":"` + strings.Repeat("a", 1<<17) + `"}`, "longer than 50", 413},

@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable, Optional, Union
 
-__all__ = ["Mohazab", "Match", "check", "find", "censor", "languages"]
-__version__ = "0.1.2"
+__all__ = ["Mohazab", "Match", "check", "find", "censor", "languages", "categories"]
+__version__ = "0.2.0"
 
 _DATA = json.loads(Path(__file__).with_name("data.json").read_text("utf-8"))
 _SPACE = " "
@@ -63,18 +63,42 @@ def _script(c):
 
 
 class _Unit:
-    __slots__ = ("c", "s", "e", "w", "up", "low", "run")
+    __slots__ = ("c", "s", "e", "w", "up", "low", "run", "key")
 
-    def __init__(self, c, s, up, low):
-        self.c, self.s, self.e, self.w, self.up, self.low, self.run = c, s, s + 1, _word(c), up, low, 0
+    def __init__(self, c, s, e, up, low):
+        self.c, self.s, self.e, self.w, self.up, self.low, self.run = c, s, e, _word(c), up, low, 0
+        # What the prefilter reads: the letter, a gap, or None for symbols only the full search understands.
+        self.key = c if self.w else None if c in _ALTS or c in _WILD or c in _WEAK_WILD or c >= "\U0001f000" else _SPACE
 
 
-def _scan(text):
+_ENTITY = re.compile("&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|nbsp|shy|zwnj));?")
+_NAMED = {"amp": "&", "lt": "<", "gt": ">", "quot": '"', "nbsp": " ", "shy": "\xad", "zwnj": "\u200c"}
+_TAG = re.compile("<(?:!--|/?([a-zA-Z][a-zA-Z0-9]{0,20}))[^<>]{0,300}>")
+# Tags that do not break a word: f<b>oo</b>. Any other tag separates words.
+_INLINE = set("a abbr b bdi bdo big code del em font i ins kbd mark s small span strike strong sub sup tt u wbr".split())
+
+
+def _characters(text):
+    """(character, start, end), reading through tags and character references."""
+    i = 0
+    while i < len(text):
+        ch, end = text[i], i + 1
+        if ch == "<" and (m := _TAG.match(text, i)):
+            ch, end = "\u200b" if not m[1] or m[1].lower() in _INLINE else "\n", m.end()
+        elif ch == "&" and (m := _ENTITY.match(text, i)):
+            n = int(m[1]) if m[1] else int(m[2], 16) if m[2] else 0
+            if m[3]: ch, end = _NAMED[m[3]], m.end()
+            elif 0 < n < 0xD800 or 0xE000 <= n <= 0x10FFFF: ch, end = chr(n), m.end()
+        yield ch, i, end
+        i = end
+
+
+def _scan(text, html=False):
     units = []
-    for i, ch in enumerate(text):
+    for ch, i, end in _characters(text) if html else ((ch, i, i + 1) for i, ch in enumerate(text)):
         if ch >= "\x80" and _in(ord(ch), _DROP, _DROP_LO): continue
         for c in _FOLD.get(ch, ch):
-            units.append(_Unit(c, i, "A" <= ch <= "Z", "a" <= ch <= "z"))
+            units.append(_Unit(c, i, end, "A" <= ch <= "Z", "a" <= ch <= "z"))
     for k in range(len(units) - 1, -1, -1):
         same = k + 1 < len(units) and units[k + 1].c == units[k].c
         units[k].run = units[k + 1].run if same else k + 1
@@ -85,6 +109,44 @@ class _Node:
     __slots__ = ("next", "entries")
 
     def __init__(self): self.next, self.entries = {}, []
+
+
+class _State:
+    """A prefilter state: trie nodes, each with the letters that may have led to it."""
+    __slots__ = ("nodes", "next")
+
+    def __init__(self, nodes): self.nodes, self.next = nodes, {}
+
+
+# The prefilter is a lazily built DFA over the tries, as in RE2. It follows a superset of the
+# matcher's moves, so a dead state proves that no word starts here and skips the search.
+_DEAD, _HIT, _MAX_STATES = _State({}), _State({}), 10000
+
+
+def _advance(state, c, known):
+    nodes = {}
+
+    def put(node, last):
+        old = nodes.get(node, "")
+        if last not in old or not old: nodes[node] = old + last
+
+    if c == _SPACE:
+        for node, last in state.nodes.items():
+            put(node, last)
+            if _SPACE in node.next: put(node.next[_SPACE], _SPACE)
+    else:
+        alt = _ALTS.get(c, "")
+        reads = dict.fromkeys(c + alt + _HOMO.get(c, ""))
+        for node, last in state.nodes.items():
+            space = node.next.get(_SPACE)
+            for a in reads:
+                if a in node.next: put(node.next[a], a)
+                if space and a in space.next: put(space.next[a], a)
+            for l in last:
+                if l == c or l in alt: put(node, l)
+    if not nodes: return _DEAD
+    if any(node.entries for node in nodes): return _HIT
+    return known.setdefault(tuple(nodes.items()), _State(nodes))
 
 
 def _opens(node, c):
@@ -107,6 +169,7 @@ class _Entry:
     pre: tuple = ()
     suf: tuple = ()
     order: int = 0
+    category: str = ""
 
 
 @dataclass(frozen=True)
@@ -117,6 +180,10 @@ class Match:
     severity: int
     start: int
     end: int
+    #: hate, religion, threat, sexual, vulgar, insult, or custom for a word you added.
+    category: str = "custom"
+    #: A second-person word (you, يا, tú) is next to it. False for languages without such a list.
+    directed: bool = False
 
 
 def _insert(root, raw, **extra):
@@ -159,8 +226,30 @@ def _edge(units, a, b):
     return not _digit(x.c) and _script(x.c) != _script(y.c)
 
 
+_LONGEST_CUE = 8
+
+
+def _directed(units, a, b, cues):
+    """Is a second-person word next to units a..b: up to 3 words before, 2 after, or inside?"""
+    if not cues: return False
+    n = len(units)
+    for i, step, words in ((a - 1, -1, 3), (b, 1, 2)):
+        for _ in range(words):
+            gap = 0
+            while 0 <= i < n and not units[i].w and gap <= _LONGEST_CUE: i, gap = i + step, gap + 1
+            word = ""
+            while 0 <= i < n and units[i].w and len(word) <= _LONGEST_CUE:
+                word = units[i].c + word if step < 0 else word + units[i].c
+                i += step
+            if gap > _LONGEST_CUE or len(word) > _LONGEST_CUE: break
+            if word in cues: return True
+    return any(w in cues for w in "".join(u.c if u.w else _SPACE for u in units[a:b]).split(_SPACE))
+
+
 # State tuple indexes.
 _NATIVE, _DIGITS, _WILDS, _SEPS, _SEG, _BLANK, _MULTI, _SHORT, _LETTERS, _EDGE_D, _LAST_D, _LAST_W, _FIRST, _HOPS = range(14)
+_CATEGORIES = {"h": "hate", "r": "religion", "t": "threat", "s": "sexual", "v": "vulgar", "i": "insult"}
+categories = tuple(_CATEGORIES.values())
 _START = (0, 0, 0, 0, 0, False, False, False, False, False, False, False, 0, 0)
 
 
@@ -169,9 +258,14 @@ class Mohazab:
 
     def __init__(self, languages: Optional[Iterable[str]] = None, words: Iterable[str] = (),
                  allow: Iterable[str] = (), min_severity: int = 1, mask: str = "*",
-                 mask_style: str = "full", quran: bool = False):
+                 mask_style: str = "full", quran: bool = False,
+                 categories: Optional[Iterable[str]] = None, html: bool = False):
         """``mask_style``: full, first, edges, vowels or grawlix. ``quran`` accepts words written with the
-        exact vocalisation they have in the Quran."""
+        exact vocalisation they have in the Quran. ``categories`` limits what is flagged, except your own words.
+        ``html`` reads through tags and character references."""
+        wanted = set(_CATEGORIES.values() if categories is None else categories)
+        if wanted - set(_CATEGORIES.values()): raise ValueError(f"Unknown category: {', '.join(sorted(wanted - set(_CATEGORIES.values())))}")
+        self._dfa, self._cues, self.html = None, {"custom": set()}, html
         if mask_style not in _STYLES: raise ValueError(f"Unknown mask_style: {mask_style}")
         # _root: words that must start at a word boundary. _inside: *words* that may start anywhere.
         self._root, self._inside, self._allow, self._prefixes, self._order = _Node(), _Node(), _Node(), set(), 0
@@ -184,12 +278,16 @@ class Mohazab:
             if chosen is not None and lang["code"] not in chosen: continue
             pre, suf = tuple(map(_squeeze, lang["pre"])), tuple(map(_squeeze, lang["suf"]))
             self._prefixes.update(pre)
+            self._cues[lang["code"]] = cues = set(map(_squeeze, lang["you"]))
+            self._cues["custom"] |= cues
             for item in lang["words"]:
-                raw = item[1:]
+                raw, category = item[2:], _CATEGORIES[item[1]]
+                if category not in wanted: continue
                 if raw[0] == "~":
                     if chosen is None: continue
                     raw = raw[1:]
-                _insert(self._trie(raw), raw, lang=lang["code"], severity=int(item[0]), pre=pre, suf=suf, order=self._order)
+                if int(item[0]) < min_severity: continue
+                _insert(self._trie(raw), raw, lang=lang["code"], severity=int(item[0]), category=category, pre=pre, suf=suf, order=self._order)
                 self._order += 1
             for raw in lang["allow"]: _insert(self._allow, raw)
         self.add(*words)
@@ -199,8 +297,9 @@ class Mohazab:
 
     def add(self, *words: str) -> "Mohazab":
         """Add words. ``word`` = whole word, ``word*`` = prefix, ``*word*`` = anywhere."""
+        self._dfa = None
         for raw in words:
-            _insert(self._trie(raw), raw, lang="custom", severity=3, order=self._order)
+            _insert(self._trie(raw), raw, lang="custom", category="custom", severity=3, order=self._order)
             self._order += 1
         return self
 
@@ -215,14 +314,15 @@ class Mohazab:
     def find(self, text: str) -> list[Match]:
         text, units, hits = self._hits(text, False) or ("", [], [])
         result = []
-        for a, b, e, severity in hits:
+        for a, b, e, severity, category in hits:
             start, end = units[a].s, units[b - 1].e
-            result.append(Match(e.word, text[start:end], e.lang, severity, start, end))
+            result.append(Match(e.word, text[start:end], e.lang, severity, start, end, category,
+                                _directed(units, a, b, self._cues[e.lang])))
         return result
 
     def _hits(self, text, first_only):
         text = "" if text is None else str(text)
-        units, spans, out = _scan(text), None, []
+        units, spans, out = _scan(text, self.html), None, []
         for i, u in enumerate(units):
             if i and units[i - 1].c == u.c and not _cjk(u.c): continue
             hit = self._match_at(text, units, i)
@@ -234,8 +334,9 @@ class Mohazab:
             if first_only: return True
             if out and a < out[-1][1]:
                 last = out[-1]
-                last[1], last[3] = max(last[1], b), max(last[3], e.severity)
-            else: out.append([a, b, e, e.severity])
+                last[1] = max(last[1], b)
+                if e.severity > last[3]: last[3], last[4] = e.severity, e.category
+            else: out.append([a, b, e, e.severity, e.category])
         return (text, units, out) if out else None
 
     def censor(self, text: str, mask: Union[str, Callable[[Match], str], None] = None) -> str:
@@ -282,12 +383,29 @@ class Mohazab:
             if s in self._prefixes and _edge(units, k - 1, k): return True
         return False
 
+    def _possible(self, units, start, bounded):
+        """False when no word can begin at ``start``."""
+        dfa = self._dfa
+        if dfa is None or len(dfa[0]) > _MAX_STATES:
+            self._dfa = dfa = ({}, _State({self._inside: ""}), _State({self._inside: "", self._root: ""}))
+        known, state = dfa[0], dfa[2 if bounded else 1]
+        for i in range(start, len(units)):
+            c = units[i].key
+            if c is None: return True
+            following = state.next.get(c)
+            if following is None: following = state.next[c] = _advance(state, c, known)
+            if following is _HIT: return True
+            if following is _DEAD: return False
+            state = following
+        return False
+
     def _match_at(self, text, units, start):
         first = units[start]
         if not first.w and first.c not in _STARTERS: return None
-        inside = _opens(self._inside, first.c)
+        if not self._possible(units, start, True): return None
         bounded = _opens(self._root, first.c) and self._can_start(units, start)
-        if not inside and not bounded: return None
+        if not bounded and not self._possible(units, start, False): return None
+        inside = _opens(self._inside, first.c)
         n, best = len(units), None
 
         def left_ok(e, plain):
@@ -309,7 +427,6 @@ class Mohazab:
 
         def accept(e, to, st):
             nonlocal best
-            if e.severity < self.min_severity: return
             if best:
                 _, b, o = best
                 if to < b or (to == b and (e.severity < o.severity or (e.severity == o.severity and e.order >= o.order))): return

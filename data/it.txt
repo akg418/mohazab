@@ -1,4 +1,5 @@
 name: Italian
+address: tu ti te sei voi siete
 suffixes: i
 [3]
 frocia

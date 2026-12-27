@@ -1,4 +1,5 @@
 name: French
+address: tu toi t te vous es
 suffixes: s
 [3]
 sale {arabe,juif,noir,negre}

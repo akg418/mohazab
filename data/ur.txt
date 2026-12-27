@@ -1,4 +1,5 @@
 name: Urdu
+address: tu tum tera teri tere abe تو تم تیری تیرا
 [3]
 rundi
 randiyo

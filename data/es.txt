@@ -1,4 +1,5 @@
 name: Spanish
+address: tu te ti eres sos usted ustedes
 suffixes: s es
 [3]
 negrata{s,}

@@ -1,4 +1,5 @@
 name: English
+address: you u ur your youre yourself yall ya he she hes shes
 suffixes: s z es
 [3]
 nicca{s,}

@@ -3,16 +3,30 @@ import pathlib
 import unittest
 
 from mohazab import Mohazab, censor, check
+from mohazab.score import score
 
-CASES = pathlib.Path(__file__).resolve().parents[3] / "spec" / "conformance.json"
+SPEC = pathlib.Path(__file__).resolve().parents[3] / "spec"
+CASES = SPEC / "conformance.json"
 
 
 class Tests(unittest.TestCase):
     def test_conformance(self):
         f = Mohazab()
         for text, expected in json.loads(CASES.read_text("utf-8")):
-            got = [[m.word, m.match, m.language, m.severity] for m in f.find(text)]
+            got = [[m.word, m.match, m.language, m.severity, m.category, m.directed] for m in f.find(text)]
             self.assertEqual(got, expected, text)
+
+    def test_option_cases(self):
+        names = {"minSeverity": "min_severity", "maskStyle": "mask_style"}
+        for options, text, expected, masked in json.loads((SPEC / "options.json").read_text("utf-8")):
+            f = Mohazab(**{names.get(k, k): v for k, v in options.items()})
+            got = [[m.word, m.match, m.language, m.severity, m.category, m.directed] for m in f.find(text)]
+            self.assertEqual((got, f.censor(text)), (expected, masked), (options, text))
+        with self.assertRaises(ValueError): Mohazab(categories=["xx"])
+
+    def test_score(self):
+        for text, expected in json.loads((SPEC / "scores.json").read_text("utf-8")):
+            self.assertAlmostEqual(score(text), expected, 3, text)
 
     def test_options(self):
         self.assertFalse(Mohazab(languages=["ar"]).check("fuck"))

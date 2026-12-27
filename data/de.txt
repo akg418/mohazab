@@ -1,4 +1,5 @@
 name: German
+address: du dich dir ihr euch bist
 suffixes: n en s e er
 [3]
 fick {deine,mich,euch,sie}

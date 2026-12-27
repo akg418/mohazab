@@ -33,7 +33,7 @@ censor('what an idiot');     // 'what an *****'
 
 ## API
 
-The same three functions everywhere: `check(text)`, `find(text)`, `censor(text)`. A match has `word`, `match`, `language`, `severity`, `start`, `end`.
+The same three functions everywhere: `check(text)`, `find(text)`, `censor(text)`. A match has `word`, `match`, `language`, `severity`, `category`, `directed`, `start`, `end`.
 
 ```js
 import { Mohazab } from 'mohazab';
@@ -45,9 +45,13 @@ const filter = new Mohazab({
   allow: ['damn'],
   mask: '*',
   maskStyle: 'full',       // full ****, first d***, edges d**n, vowels d*mn, grawlix @#$%
+  categories: ['hate', 'insult'], // default: all; see below
+  html: false,             // read through tags and entities: id<b>i</b>ot, idi&#111;t
   quran: false,            // see below
 });
 ```
+
+Python and Go use their own naming style: `min_severity`, `MinSeverity`.
 
 Build one filter and reuse it. **Pick `languages` when you know them:** some words are innocent in one language and rude in another, so those are off unless you choose the language.
 
@@ -57,9 +61,38 @@ Build one filter and reuse it. **Pick `languages` when you know them:** some wor
 const filter = new Mohazab({ languages: ['ar', 'en'], minSeverity: 2 });
 ```
 
+Mild words are often harmless unless aimed at someone. To keep them only when they are:
+
+```js
+const filter = new Mohazab({ languages: ['ar', 'en'] });
+const hits = filter.find(text).filter((m) => m.severity > 1 || m.directed);
+```
+
 Log matches without blocking for a week or two, add your false positives to `allow`, then enforce. Do not ban users automatically on a match alone.
 
 The Express middleware never checks keys that look like passwords, tokens, secrets or API keys, and reports nothing about them. List such a key in `fields` to check it; `fields` also limits checking to the keys you name. Bodies with more than `maxLength` (20,000) characters to check get a 413.
+
+### Categories and direction
+
+- `category`: `hate`, `religion`, `threat`, `sexual`, `vulgar` or `insult`; `custom` for words you add. Assigned by rules in `data/categories.conf`, not reviewed word by word.
+- `directed`: a second-person word (`you`, `يا`, `tú`) is next to the match. Available for the 24 languages with an `address:` line in `data/`; always `false` for the rest. On labelled Arabic posts, mild matches were right 80% of the time, and 92% when directed.
+
+With `html: true`, prefer `check` and `find`: `censor` replaces the whole match, including any tag inside it.
+
+### Score (experimental)
+
+Word lists miss hostility that contains no listed word. `score(text)` estimates from 0 to 1 how offensive a text reads, with a 64 KB model that runs offline. **Arabic and English only; it does not work on Arabizi.**
+
+```js
+import { score } from 'mohazab/score';
+if (filter.check(text) || score(text) > 0.8) sendToReview(text);
+```
+
+| Python | Go | PHP | Dart | HTTP |
+|---|---|---|---|---|
+| `from mohazab.score import score` | `mohazab.Score(text)` | `Mohazab\Score::of($text)` | `score(text)` | `score` in the `/check` reply |
+
+Use it to sort texts for human review, not to block. [Training data, results and limits](spec/SCORE.md).
 
 ### Quran mode
 
@@ -93,13 +126,13 @@ Examples here are mild on purpose. Files in `data/`, `spec/` and `benchmark/` co
 
 | library | Their claims | English evasion | Arabic | Arabizi | Other languages | False positives | MB/s |
 |---|---|---|---|---|---|---|---|
-| mohazab | 17/17 | 11/11 | 12/12 | 7/7 | 26/26 | 0/30 | 2.5 |
-| glin-profanity | 14/17 | 8/11 | 5/12 | 1/7 | 17/26 | 5/30 | 7.7 |
-| allprofanity | 13/17 | 6/11 | 0/12 | 0/7 | 9/26 | 2/30 | 34.7 |
-| obscenity | 13/17 | 6/11 | 0/12 | 0/7 | 0/26 | 3/30 | 10.1 |
-| @2toad/profanity | 5/17 | 2/11 | 1/12 | 1/7 | 7/26 | 4/30 | 85.1 |
-| bad-words | 4/17 | 1/11 | 0/12 | 0/7 | 7/26 | 2/30 | 6.5 |
-| leo-profanity | 0/17 | 1/11 | 0/12 | 0/7 | 0/26 | 2/30 | 135.0 |
+| mohazab | 17/17 | 11/11 | 12/12 | 7/7 | 26/26 | 0/30 | 20.1 |
+| glin-profanity | 14/17 | 8/11 | 5/12 | 1/7 | 17/26 | 5/30 | 9.1 |
+| allprofanity | 13/17 | 6/11 | 0/12 | 0/7 | 9/26 | 2/30 | 44.0 |
+| obscenity | 13/17 | 6/11 | 0/12 | 0/7 | 0/26 | 3/30 | 11.4 |
+| @2toad/profanity | 5/17 | 2/11 | 1/12 | 1/7 | 7/26 | 4/30 | 107.0 |
+| bad-words | 4/17 | 1/11 | 0/12 | 0/7 | 7/26 | 2/30 | 7.6 |
+| leo-profanity | 0/17 | 1/11 | 0/12 | 0/7 | 0/26 | 2/30 | 165.6 |
 
 On 823 attacks written without seeing the results, the build of that day caught 81% and wrongly flagged 2.3% of 526 tricky innocent sentences. The misses were then fixed and added to the test suite, so expect a rate nearer 81% than 100% on new, deliberate evasion.
 
@@ -132,7 +165,7 @@ Entries per language, after expanding spelling variants. No list has had a full 
 
 ## Limits
 
-- It is slower than simpler filters: about 3 MB/s in Node on normal text, and up to about 45 µs per character on hostile input such as `***a***a`. Time grows linearly. Cap the length of untrusted text before calling `check` yourself. The Express, Django, Pydantic and Laravel adapters reject very long text, and the HTTP server answers 413 above `-max-length` (20,000 characters by default).
+- Speed in Node: 8 to 9 million characters per second on real posts, 20 on plain repeated text, and up to about 45 µs per character on hostile input such as `***a***a`. Time grows linearly. Cap the length of untrusted text before calling `check` yourself. The Express, Django, Pydantic and Laravel adapters reject very long text, and the HTTP server answers 413 above `-max-length` (20,000 characters by default).
 
 - Word matching has no understanding of context or intent. Use human review or a model for harassment, threats and sarcasm.
 - Some words have an innocent twin that only context can separate, such as an Arabizi insult that also means "wedding" in some dialects. Use `allow` if it matters to you.

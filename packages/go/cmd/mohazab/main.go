@@ -22,15 +22,20 @@ func main() {
 	langs := flag.String("languages", "", "comma-separated codes (default all)")
 	min := flag.Int("min-severity", 1, "1 mild, 2 strong, 3 severe")
 	quran := flag.Bool("quran", false, "accept words with their exact Quranic vocalisation")
+	categories := flag.String("categories", "", "comma-separated kinds to flag: hate, religion, threat, sexual, vulgar, insult (default all)")
+	html := flag.Bool("html", false, "read through HTML tags and character references")
 	style := flag.String("mask-style", "full", "full, first, edges, vowels or grawlix")
 	maxLen := flag.Int("max-length", 20000, "serve: most characters per request; longer text gets 413")
 	addr := flag.String("addr", ":8080", "listen address for serve")
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "usage: mohazab [flags] check|censor|serve [text]\nText is read from stdin when omitted. check exits 1 on profanity.")
+		fmt.Fprintln(os.Stderr, "usage: mohazab [flags] check|censor|score|serve [text]\nText is read from stdin when omitted. check exits 1 on profanity.")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
-	opt := mohazab.Options{MinSeverity: *min, Quran: *quran, MaskStyle: *style}
+	opt := mohazab.Options{MinSeverity: *min, Quran: *quran, MaskStyle: *style, HTML: *html}
+	if *categories != "" {
+		opt.Categories = strings.Split(*categories, ",")
+	}
 	if *langs != "" {
 		opt.Languages = strings.Split(*langs, ",")
 	}
@@ -52,13 +57,15 @@ func main() {
 	case "check":
 		matches := f.Find(text())
 		for _, m := range matches {
-			fmt.Printf("%s\t%s\t%d\n", m.Match, m.Language, m.Severity)
+			fmt.Printf("%s\t%s\t%d\t%s\n", m.Match, m.Language, m.Severity, m.Category)
 		}
 		if len(matches) > 0 {
 			os.Exit(1)
 		}
 	case "censor":
 		fmt.Print(f.Censor(text()))
+	case "score":
+		fmt.Println(mohazab.Score(text()))
 	case "serve":
 		log.Printf("listening on %s", *addr)
 		srv := &http.Server{Addr: *addr, Handler: handler(f, *maxLen), ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second}
@@ -103,7 +110,7 @@ func handler(f *mohazab.Filter, maxLen int) http.Handler {
 			matches = append(matches, m)
 			return f.Mask(m)
 		})
-		reply(w, map[string]any{"profane": len(matches) > 0, "censored": censored, "matches": matches})
+		reply(w, map[string]any{"profane": len(matches) > 0, "censored": censored, "matches": matches, "score": mohazab.Score(in.Text)})
 	})
 	mux.HandleFunc("GET /languages", func(w http.ResponseWriter, _ *http.Request) { reply(w, mohazab.Languages()) })
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { reply(w, map[string]bool{"ok": true}) })

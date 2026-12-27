@@ -56,7 +56,7 @@ function info(ch) {
   if (!v) {
     const n = cp(ch), dropped = n > 127 && inRanges(n, data.drop);
     v = {
-      out: dropped ? [] : [...(FOLD.get(ch) ?? ch)].map((c) => ({ c, w: isWord(c) })),
+      out: dropped ? [] : [...(FOLD.get(ch) ?? ch)].map((c) => ({ c, w: isWord(c), k: isWord(c) ? 0 : kind(c) })),
       up: ch >= 'A' && ch <= 'Z', low: ch >= 'a' && ch <= 'z',
     };
     if (CHARS.size < 20000) CHARS.set(ch, v);
@@ -64,13 +64,37 @@ function info(ch) {
   return v;
 }
 
-function scan(text) {
+const ENTITY = /^&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|nbsp|shy|zwnj));?/;
+const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ', shy: '\u00ad', zwnj: '\u200c' };
+const TAG = /^<(?:!--|\/?([a-zA-Z][a-zA-Z0-9]{0,20}))[^<>]{0,300}>/;
+// Tags that do not break a word: f<b>oo</b>. Any other tag separates words.
+const INLINE = 'a abbr b bdi bdo big code del em font i ins kbd mark s small span strike strong sub sup tt u wbr'.split(' ');
+
+/** The tag or character reference at text[i], as [length, character] it reads as. */
+function markup(text, i) {
+  const s = text.slice(i, i + 330);
+  if (s[0] === '<') {
+    const tag = TAG.exec(s);
+    return tag && [tag[0].length, !tag[1] || INLINE.includes(tag[1].toLowerCase()) ? '\u200b' : '\n'];
+  }
+  const m = ENTITY.exec(s);
+  if (!m) return null;
+  const n = m[1] ? +m[1] : parseInt(m[2], 16);
+  if (!m[3] && (n < 1 || n > 0x10ffff || (n >= 0xd800 && n < 0xe000))) return null;
+  return [m[0].length, m[3] ? NAMED[m[3]] : String.fromCodePoint(n)];
+}
+
+export function scan(text, html = false) {
   const units = [];
   let i = 0;
-  for (const ch of text) {
-    const end = i + ch.length;
+  while (i < text.length) {
+    let ch = String.fromCodePoint(text.codePointAt(i)), end = i + ch.length;
+    if (html && (ch === '<' || ch === '&')) {
+      const m = markup(text, i);
+      if (m) [end, ch] = [i + m[0], m[1]];
+    }
     const { out, up, low } = info(ch);
-    for (let k = 0; k < out.length; k++) units.push({ c: out[k].c, s: i, e: end, w: out[k].w, up, low, run: 0 });
+    for (let k = 0; k < out.length; k++) units.push({ c: out[k].c, s: i, e: end, w: out[k].w, k: out[k].k, up, low, run: 0 });
     i = end;
   }
   for (let k = units.length - 1; k >= 0; k--) {
@@ -81,9 +105,55 @@ function scan(text) {
 
 const fold = (s) => scan(s).map((u) => (u.w || (ALTS.has(u.c) && !INNER.includes(u.c)) ? u.c : SPACE)).join('').trim().replace(/ +/g, SPACE);
 /** Can any word in this trie begin with input character c? */
-const opens = (node, c) => node.next.has(c)
-  || [...(ALTS.get(c) ?? ''), ...(HOMO.get(c) ?? '')].some((a) => node.next.has(a));
-const newNode = () => ({ next: new Map(), entries: [] });
+const opens = (node, c) => {
+  if (node.next.has(c)) return true;
+  const alt = ALTS.get(c), homo = HOMO.get(c);
+  if (alt) for (const a of alt) if (node.next.has(a)) return true;
+  if (homo) for (const a of homo) if (node.next.has(a)) return true;
+  return false;
+};
+
+// Prefilter: a lazily built DFA over the tries, as in RE2. It follows a superset of the
+// matcher's moves, so a dead state proves that no word starts here and skips the search.
+const MAX_STATES = 10000;
+const GAP = 1, OPEN = 2; // how a non-word character is read: a plain separator, or anything
+const DEAD = { nodes: new Map(), next: new Map() }, HIT = { ...DEAD };
+let ids = 0;
+const kind = (c) => (ALTS.has(c) || WILD.includes(c) || WEAK_WILD.includes(c) || cp(c) >= 0x1f000 ? OPEN : GAP);
+function advance(state, c, known) {
+  const nodes = new Map(); // node -> the letters that may have led to it
+  const put = (node, last) => {
+    const old = nodes.get(node);
+    if (!old) nodes.set(node, { node, last });
+    else if (!old.last.includes(last)) nodes.set(node, { node, last: old.last + last });
+  };
+  if (c === SPACE) {
+    for (const { node, last } of state.nodes.values()) {
+      put(node, last);
+      if (node.next.has(SPACE)) put(node.next.get(SPACE), SPACE);
+    }
+  } else {
+    const alt = ALTS.get(c) ?? '', reads = new Set(c + alt + (HOMO.get(c) ?? ''));
+    for (const { node, last } of state.nodes.values()) {
+      const space = node.next.get(SPACE);
+      for (const a of reads) {
+        if (node.next.has(a)) put(node.next.get(a), a);
+        if (space?.next.has(a)) put(space.next.get(a), a);
+      }
+      for (const l of last) if (l === c || alt.includes(l)) put(node, l);
+    }
+  }
+  if (!nodes.size) return DEAD;
+  let key = '';
+  for (const { node, last } of nodes.values()) {
+    if (node.entries.length) return HIT;
+    key += `${node.id}${last} `;
+  }
+  let next = known.get(key);
+  if (!next) known.set(key, next = { nodes, next: new Map() });
+  return next;
+}
+const newNode = () => ({ id: ids++, next: new Map(), entries: [] });
 
 function insert(root, raw, extra) {
   let s = raw.trim();
@@ -116,6 +186,32 @@ const edge = (units, a, b) => {
   return !isDigit(x.c) && script(x.c) !== script(y.c);
 };
 
+/** Is a second-person word next to units a..b: up to 3 words before, 2 after, or inside? */
+const LONGEST_CUE = 8;
+function directed(units, a, b, cues) {
+  if (!cues?.size) return false;
+  const near = (i, step, words) => {
+    for (; words > 0; words--) {
+      for (let gap = 0; units[i] && !units[i].w; i += step) if (++gap > LONGEST_CUE) return false;
+      let s = '', letters = 0;
+      for (; units[i]?.w; i += step) {
+        s = step < 0 ? units[i].c + s : s + units[i].c;
+        if (++letters > LONGEST_CUE) return false;
+      }
+      if (cues.has(s)) return true;
+    }
+    return false;
+  };
+  if (near(a - 1, -1, 3) || near(b, 1, 2)) return true;
+  let s = '';
+  for (let i = a; i <= b; i++) {
+    if (i < b && units[i].w) s += units[i].c;
+    else if (cues.has(s)) return true;
+    else s = '';
+  }
+  return false;
+}
+
 const QURAN = new Set(data.quran);
 /** The whole vocalised word around units a..b, without tatweel and pause marks. */
 const quranWord = (text, units, a, b) => {
@@ -141,23 +237,31 @@ const copy = (s) => ({
   edgeDigit: s.edgeDigit, lastDigit: s.lastDigit, lastWild: s.lastWild,
 });
 
+const CATEGORIES = { h: 'hate', r: 'religion', t: 'threat', s: 'sexual', v: 'vulgar', i: 'insult' };
+export const categories = Object.values(CATEGORIES);
+
 export class Mohazab {
   #root = newNode(); // words that must start at a word boundary
   #inside = newNode(); // *words* that may start anywhere
   #prefixes = new Set();
+  #dfa = null;
   #allow = newNode();
   #min;
   #mask;
   #order = 0;
   #quran;
   #style;
+  #html;
+  #cues = new Map([['custom', new Set()]]);
 
   constructor(options = {}) {
-    const { languages, words = [], allow = [], minSeverity = 1, mask = '*', maskStyle = 'full', quran = false } = options;
+    const { languages, words = [], allow = [], minSeverity = 1, mask = '*', maskStyle = 'full', quran = false, categories: wanted, html = false } = options;
     this.#min = minSeverity;
     this.#mask = mask;
     this.#quran = quran;
     this.#style = maskStyle;
+    this.#html = html;
+    for (const c of wanted ?? []) if (!categories.includes(c)) throw new RangeError(`Unknown category: ${c}`);
     if (maskStyle !== 'grawlix' && !Object.hasOwn(styles, maskStyle)) throw new RangeError(`Unknown maskStyle: ${maskStyle}`);
     if (languages) {
       for (const code of languages) if (!data.langs.some((l) => l.code === code)) throw new RangeError(`Unknown language: ${code}`);
@@ -166,14 +270,18 @@ export class Mohazab {
       if (languages && !languages.includes(lang.code)) continue;
       const pre = lang.pre.map(fold), suf = lang.suf.map(fold);
       for (const item of lang.words) {
-        const severity = +item[0];
-        let raw = item.slice(1);
+        const severity = +item[0], category = CATEGORIES[item[1]];
+        if (wanted && !wanted.includes(category)) continue;
+        let raw = item.slice(2);
         if (raw[0] === '~') {
           if (!languages) continue;
           raw = raw.slice(1);
         }
-        this.#insert(raw, { lang: lang.code, severity, pre, suf, order: this.#order++ });
+        this.#insert(raw, { lang: lang.code, severity, category, pre, suf, order: this.#order++ });
       }
+      const cues = new Set(lang.you.map(fold));
+      this.#cues.set(lang.code, cues);
+      for (const c of cues) this.#cues.get('custom').add(c);
       for (const p of pre) this.#prefixes.add(p);
       for (const raw of lang.allow) insert(this.#allow, raw, {});
     }
@@ -183,11 +291,13 @@ export class Mohazab {
 
   /** Add words. `word` = whole word, `word*` = prefix, `*word*` = anywhere. */
   add(...words) {
-    for (const raw of words) this.#insert(raw, { lang: 'custom', severity: 3, pre: [], suf: [], order: this.#order++ });
+    for (const raw of words) this.#insert(raw, { lang: 'custom', severity: 3, category: 'custom', pre: [], suf: [], order: this.#order++ });
     return this;
   }
 
   #insert(raw, extra) {
+    if (extra.severity < this.#min) return;
+    this.#dfa = null;
     insert(/^=?\*/.test(raw.trim()) ? this.#inside : this.#root, raw, extra);
   }
 
@@ -207,7 +317,7 @@ export class Mohazab {
 
   #hits(text, firstOnly) {
     text = String(text ?? '');
-    const units = scan(text);
+    const units = scan(text, this.#html);
     const out = [];
     let spans;
     for (let i = 0; i < units.length; i++) {
@@ -221,12 +331,16 @@ export class Mohazab {
       const last = out[out.length - 1];
       if (last && hit.a < last.b) {
         last.b = Math.max(last.b, hit.b);
-        last.severity = Math.max(last.severity, hit.entry.severity);
-      } else out.push({ a: hit.a, b: hit.b, entry: hit.entry, severity: hit.entry.severity });
+        if (hit.entry.severity > last.severity) {
+          last.severity = hit.entry.severity;
+          last.category = hit.entry.category;
+        }
+      } else out.push({ a: hit.a, b: hit.b, entry: hit.entry, severity: hit.entry.severity, category: hit.entry.category });
     }
     return out.map((h) => {
       const start = units[h.a].s, end = units[h.b - 1].e;
-      return { word: h.entry.word, match: text.slice(start, end), language: h.entry.lang, severity: h.severity, start, end };
+      return { word: h.entry.word, match: text.slice(start, end), language: h.entry.lang, severity: h.severity, category: h.category,
+        directed: directed(units, h.a, h.b, this.#cues.get(h.entry.lang)), start, end };
     });
   }
 
@@ -278,13 +392,33 @@ export class Mohazab {
     return false;
   }
 
+  /** False when no word can start at `from`. */
+  #possible(units, from, withRoot) {
+    if (!this.#dfa || this.#dfa.known.size > MAX_STATES) {
+      const at = (...roots) => ({ nodes: new Map(roots.map((node) => [node, { node, last: '' }])), next: new Map() });
+      this.#dfa = { known: new Map(), inside: at(this.#inside), both: at(this.#inside, this.#root) };
+    }
+    let state = withRoot ? this.#dfa.both : this.#dfa.inside;
+    for (let i = from; i < units.length; i++) {
+      const u = units[i];
+      if (u.k === OPEN) return true;
+      const c = u.w ? u.c : SPACE;
+      let next = state.next.get(c);
+      if (!next) state.next.set(c, next = advance(state, c, this.#dfa.known));
+      if (next === HIT) return true;
+      if (next === DEAD) return false;
+      state = next;
+    }
+    return false;
+  }
+
   #matchAt(text, units, from) {
     const first = units[from];
     if (!first.w && (!ALTS.has(first.c) || INNER.includes(first.c))) return null;
-    const inside = opens(this.#inside, first.c);
+    if (!this.#possible(units, from, true)) return null;
     const start = opens(this.#root, first.c) && this.#canStart(units, from);
-    if (!inside && !start) return null;
-    const min = this.#min;
+    if (!start && !this.#possible(units, from, false)) return null;
+    const inside = opens(this.#inside, first.c);
     let best = null;
 
     const affix = (list, a, b) => {
@@ -310,7 +444,6 @@ export class Mohazab {
       return false;
     };
     const accept = (e, to, st) => {
-      if (e.severity < min) return;
       if (best && (to < best.b || (to === best.b && (e.severity < best.entry.severity
         || (e.severity === best.entry.severity && e.order >= best.entry.order))))) return;
       if (e.strict !== null) {

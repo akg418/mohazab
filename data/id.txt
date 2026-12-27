@@ -1,4 +1,5 @@
 name: Indonesian
+address: kamu lu lo loe kau elo
 suffixes: mu nya
 [3]
 jablay

@@ -1,4 +1,5 @@
 name: Hindi (Devanagari and romanized)
+address: tu tum tera teri tere abe तू तुम तेरी तेरे तेरा अबे
 [3]
 भड़वे
 भडवे

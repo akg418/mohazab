@@ -1,4 +1,5 @@
 name: Chinese (Simplified and Traditional)
+address: 你 您 你们
 [3]
 *黑鬼*
 *尼哥*

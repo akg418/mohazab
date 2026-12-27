@@ -3,8 +3,12 @@ library;
 
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'src/data.dart';
+import 'src/score_data.dart';
+
+part 'src/score.dart';
 
 const _space = 32;
 final _wild = '*#@^&%×○〇●'.runes.toSet();
@@ -12,6 +16,8 @@ final _weakWild = "_-•.'’".runes.toSet(); // one vowel only, unless doubled:
 final _inner = '#(<{|'.runes.toSet(); // stand for a letter only inside a word
 final _vowels = 'aeiou'.runes.toSet();
 const _maxWild = 3, _maxHops = 3; // keep hostile input linear
+const _longestCue = 8, _maxStates = 10000;
+const _categories = {'h': 'hate', 'r': 'religion', 't': 'threat', 's': 'sexual', 'v': 'vulgar', 'i': 'insult'};
 const _grawlix = r'@#$%&!';
 
 /// How a match is hidden: `****`, `d***`, `d**n`, `d*mn` or `@#$%`.
@@ -85,18 +91,66 @@ class _Data {
 final _data = _Data();
 
 class _Unit {
-  _Unit(this.c, this.s, this.e, this.up, this.low) : w = _data.word(c);
+  _Unit(this.c, this.s, this.e, this.up, this.low) : w = _data.word(c) {
+    key = w
+        ? c
+        : _data.alts.containsKey(c) || _wild.contains(c) || _weakWild.contains(c) || c >= 0x1f000
+            ? 0
+            : _space;
+  }
+
+  /// What the prefilter reads: the letter, a space for a gap, or 0 for symbols only the full search understands.
+  late final int key;
   final int c, s, e;
   final bool w, up, low;
   int run = 0;
 }
 
-List<_Unit> _scan(String text) {
-  final units = <_Unit>[];
+final _entity = RegExp('&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|nbsp|shy|zwnj));?');
+const _named = {'amp': 0x26, 'lt': 0x3c, 'gt': 0x3e, 'quot': 0x22, 'nbsp': 0x20, 'shy': 0xad, 'zwnj': 0x200c};
+final _tag = RegExp('<(?:!--|/?([a-zA-Z][a-zA-Z0-9]{0,20}))[^<>]{0,300}>');
+
+/// Tags that do not break a word: `f<b>oo</b>`. Any other tag separates words.
+final _inline = 'a abbr b bdi bdo big code del em font i ins kbd mark s small span strike strong sub sup tt u wbr'.split(' ').toSet();
+
+/// Each character with its end offset, reading through tags and character references.
+Iterable<(int, int)> _characters(String text) sync* {
+  for (final it = text.runes.iterator; it.moveNext();) {
+    final ch = it.current, i = it.rawIndex;
+    (int, int)? read;
+    if (ch == 0x3c) {
+      final m = _tag.matchAsPrefix(text, i);
+      if (m != null) read = (m[1] == null || _inline.contains(m[1]!.toLowerCase()) ? 0x200b : 10, m.end);
+    } else if (ch == 0x26) {
+      final m = _entity.matchAsPrefix(text, i);
+      if (m != null) {
+        final n = _named[m[3]] ?? (m[1] != null ? int.parse(m[1]!) : int.parse(m[2]!, radix: 16));
+        if (n > 0 && n <= 0x10ffff && (n < 0xd800 || n > 0xdfff)) read = (n, m.end);
+      }
+    }
+    if (read == null) {
+      yield (ch, i + it.currentSize);
+    } else {
+      yield read;
+      if (read.$2 >= text.length) return;
+      it.reset(read.$2);
+    }
+  }
+}
+
+Iterable<(int, int)> _plain(String text) sync* {
   var at = 0;
   for (final ch in text.runes) {
+    yield (ch, at += ch > 0xffff ? 2 : 1);
+  }
+}
+
+List<_Unit> _scan(String text, [bool html = false]) {
+  final units = <_Unit>[];
+  var at = 0;
+  for (final (ch, end) in html ? _characters(text) : _plain(text)) {
     final start = at;
-    at += ch > 0xffff ? 2 : 1;
+    at = end;
     if (ch >= 128 && _Data.inside(ch, _data.drop)) continue;
     for (final c in _data.fold[ch] ?? [ch]) {
       units.add(_Unit(c, start, at, ch >= 65 && ch <= 90, ch >= 97 && ch <= 122));
@@ -115,8 +169,8 @@ String _fold(String s) => String.fromCharCodes(
 
 class _Entry {
   _Entry(this.word, this.strict, this.left, this.right, this.len, this.cjk, this.ascii, this.lang, this.severity,
-      this.pre, this.suf, this.order);
-  final String word, lang;
+      this.pre, this.suf, this.order, this.category);
+  final String word, lang, category;
   final String? strict;
   final bool left, right, cjk, ascii;
   final int len, severity, order;
@@ -124,12 +178,14 @@ class _Entry {
 }
 
 class _Node {
+  static var _count = 0;
+  final id = _count++;
   final next = <int, _Node>{};
   final entries = <_Entry>[];
 }
 
 void _insert(_Node root, String raw,
-    {String lang = '', int severity = 0, List<String> pre = const [], List<String> suf = const [], int order = 0}) {
+    {String lang = '', int severity = 0, List<String> pre = const [], List<String> suf = const [], int order = 0, String category = ''}) {
   var s = raw.trim();
   final strict = s.startsWith('=');
   if (strict) s = s.substring(1);
@@ -142,7 +198,67 @@ void _insert(_Node root, String raw,
     node = node.next[c] ??= _Node();
   }
   node.entries.add(_Entry(word, strict ? word.toLowerCase() : null, left, right,
-      chars.where((c) => c != _space).length, chars.any(_cjk), chars.every((c) => c < 128), lang, severity, pre, suf, order));
+      chars.where((c) => c != _space).length, chars.any(_cjk), chars.every((c) => c < 128), lang, severity, pre, suf, order, category));
+}
+
+/// A prefilter state: trie nodes, each with the letters that may have led to it.
+///
+/// The prefilter is a lazily built DFA over the tries, as in RE2. It follows a
+/// superset of the matcher's moves, so a dead state proves that no word starts
+/// here and skips the search.
+class _Dfa {
+  _Dfa(this.nodes);
+  final Map<_Node, Set<int>> nodes;
+  final next = <int, _Dfa>{};
+  static final dead = _Dfa(const {}), hit = _Dfa(const {});
+
+  _Dfa advance(int c, Map<String, _Dfa> known) {
+    final out = <_Node, Set<int>>{};
+    void put(_Node node, Iterable<int> last) => (out[node] ??= {}).addAll(last);
+    final alts = _data.alts[c] ?? const <int>[];
+    nodes.forEach((node, last) {
+      final space = node.next[_space];
+      if (c == _space) {
+        put(node, last);
+        if (space != null) put(space, const [_space]);
+        return;
+      }
+      for (final a in [c, ...alts, ...?_data.homo[c]]) {
+        final t = node.next[a], s = space?.next[a];
+        if (t != null) put(t, [a]);
+        if (s != null) put(s, [a]);
+      }
+      final stay = last.where((l) => l == c || alts.contains(l));
+      if (stay.isNotEmpty) put(node, stay);
+    });
+    if (out.isEmpty) return dead;
+    if (out.keys.any((n) => n.entries.isNotEmpty)) return hit;
+    final key = [for (final e in out.entries) '${e.key.id}:${e.value.join(',')}'].join(' ');
+    return known[key] ??= _Dfa(out);
+  }
+}
+
+/// Is a second-person word next to units a..b: up to 3 words before, 2 after, or inside?
+bool _directed(List<_Unit> u, int a, int b, Set<String> cues) {
+  if (cues.isEmpty) return false;
+  bool near(int i, int step, int words) {
+    bool ok(bool word) => i >= 0 && i < u.length && u[i].w == word;
+    for (; words > 0; words--) {
+      for (var gap = 0; ok(false); i += step) {
+        if (++gap > _longestCue) return false;
+      }
+      final s = <int>[];
+      for (; ok(true); i += step) {
+        if (s.length == _longestCue) return false;
+        s.add(u[i].c);
+      }
+      if (cues.contains(String.fromCharCodes(step < 0 ? s.reversed : s))) return true;
+    }
+    return false;
+  }
+
+  if (near(a - 1, -1, 3) || near(b, 1, 2)) return true;
+  return String.fromCharCodes([for (var i = a; i < b; i++) u[i].w ? u[i].c : _space]).split(' ').any(cues.contains);
 }
 
 String _sliceText(String text, List<_Unit> u, int a, int b) => text.substring(u[a].s, u[b - 1].e).toLowerCase();
@@ -171,13 +287,20 @@ bool _edge(List<_Unit> u, int a, int b) {
 
 /// One piece of profanity. Offsets are UTF-16, as used by [String.substring].
 class ProfanityMatch {
-  const ProfanityMatch(this.word, this.match, this.language, this.severity, this.start, this.end);
+  const ProfanityMatch(this.word, this.match, this.language, this.severity, this.start, this.end,
+      {this.category = 'custom', this.directed = false});
   final String word, match, language;
   final int severity, start, end;
 
+  /// hate, religion, threat, sexual, vulgar, insult, or custom for a word you added.
+  final String category;
+
+  /// A second-person word (you, يا, tú) is next to it. False for languages without such a list.
+  final bool directed;
+
   Map<String, Object> toJson() => {
         'word': word, 'match': match, 'language': language, //
-        'severity': severity, 'start': start, 'end': end,
+        'severity': severity, 'start': start, 'end': end, 'category': category, 'directed': directed,
       };
 }
 
@@ -185,7 +308,9 @@ class ProfanityMatch {
 class Mohazab {
   /// [languages] null enables every language. [words] and [allow] accept
   /// `word`, `word*` (prefix) and `*word*` (anywhere). [quran] accepts words
-  /// written with the exact vocalisation they have in the Quran.
+  /// written with the exact vocalisation they have in the Quran. [categories]
+  /// limits what is flagged, except your own words. [html] reads through tags
+  /// and character references.
   Mohazab({
     List<String>? languages,
     Iterable<String> words = const [],
@@ -194,7 +319,12 @@ class Mohazab {
     this.mask = '*',
     this.maskStyle = MaskStyle.full,
     this.quran = false,
+    List<String>? categories,
+    this.html = false,
   }) {
+    for (final c in categories ?? const <String>[]) {
+      if (!_categories.containsValue(c)) throw ArgumentError.value(c, 'categories', 'Unknown category');
+    }
     for (final code in languages ?? const <String>[]) {
       if (!_data.langs.any((l) => l['code'] == code)) throw ArgumentError.value(code, 'languages', 'Unknown language');
     }
@@ -203,14 +333,19 @@ class Mohazab {
       final pre = [for (final s in lang['pre'] as List) _fold(s as String)];
       final suf = [for (final s in lang['suf'] as List) _fold(s as String)];
       _prefixes.addAll(pre);
+      final cues = {for (final s in lang['you'] as List) _fold(s as String)};
+      _cues[lang['code'] as String] = cues;
+      _cues['custom']!.addAll(cues);
       for (final item in (lang['words'] as List).cast<String>()) {
-        var raw = item.substring(1);
+        var raw = item.substring(2);
+        final severity = int.parse(item[0]), category = _categories[item[1]]!;
+        if (severity < minSeverity || categories != null && !categories.contains(category)) continue;
         if (raw.startsWith('~')) {
           if (languages == null) continue;
           raw = raw.substring(1);
         }
         _insert(_trie(raw), raw,
-            lang: lang['code'] as String, severity: int.parse(item[0]), pre: pre, suf: suf, order: _order++);
+            lang: lang['code'] as String, severity: severity, category: category, pre: pre, suf: suf, order: _order++);
       }
       for (final raw in (lang['allow'] as List).cast<String>()) {
         _insert(_allow, raw);
@@ -228,15 +363,19 @@ class Mohazab {
   final int minSeverity;
   final String mask;
   final MaskStyle maskStyle;
-  final bool quran;
+  final bool quran, html;
   /// [_root]: words that must start at a word boundary. [_inside]: `*words*` that may start anywhere.
   final _root = _Node(), _inside = _Node(), _allow = _Node();
   final _prefixes = <String>{};
+  final _cues = <String, Set<String>>{'custom': {}};
+  final _known = <String, _Dfa>{};
+  _Dfa? _dfaInside, _dfaBoth;
   var _order = 0;
 
   void addWords(Iterable<String> words) {
+    _dfaBoth = null;
     for (final w in words) {
-      _insert(_trie(w), w, lang: 'custom', severity: 3, order: _order++);
+      _insert(_trie(w), w, lang: 'custom', category: 'custom', severity: 3, order: _order++);
     }
   }
 
@@ -259,20 +398,39 @@ class Mohazab {
     }
   }
 
-  bool check(String text) => _hits(text, _scan(text), true).isNotEmpty;
+  bool check(String text) => _hits(text, _scan(text, html), true).isNotEmpty;
 
   /// For Flutter: `TextFormField(validator: Mohazab.instance.validator('Be nice'))`.
   String? Function(String?) validator(String message) => (v) => v != null && check(v) ? message : null;
 
   List<ProfanityMatch> find(String text) {
-    final units = _scan(text);
+    final units = _scan(text, html);
     return [
       for (final h in _hits(text, units, false))
         () {
           final s = units[h.a].s, e = units[h.b - 1].e;
-          return ProfanityMatch(h.e.word, text.substring(s, e), h.e.lang, h.severity, s, e);
+          return ProfanityMatch(h.e.word, text.substring(s, e), h.e.lang, h.severity, s, e,
+              category: h.category, directed: _directed(units, h.a, h.b, _cues[h.e.lang]!));
         }()
     ];
+  }
+
+  /// False when no word can begin at [from].
+  bool _possible(List<_Unit> u, int from, bool bounded) {
+    if (_dfaBoth == null || _known.length > _maxStates) {
+      _known.clear();
+      _dfaInside = _Dfa({_inside: {}});
+      _dfaBoth = _Dfa({_inside: {}, _root: {}});
+    }
+    var state = (bounded ? _dfaBoth : _dfaInside)!;
+    for (var i = from; i < u.length; i++) {
+      final c = u[i].key;
+      if (c == 0) return true;
+      state = state.next[c] ??= state.advance(c, _known);
+      if (identical(state, _Dfa.hit)) return true;
+      if (identical(state, _Dfa.dead)) return false;
+    }
+    return false;
   }
 
   List<_Hit> _hits(String text, List<_Unit> units, bool firstOnly) {
@@ -282,8 +440,11 @@ class Mohazab {
       final u = units[i];
       if (i > 0 && units[i - 1].c == u.c && !_cjk(u.c)) continue;
       if (!u.w && !_data.starter(u.c)) continue;
-      final m = _Matcher(text, units, i, minSeverity)..walk(_inside, i, 0, const _State(), 0);
-      if (_canStart(units, i)) m.walk(_root, i, 0, const _State(), 0);
+      if (!_possible(units, i, true)) continue;
+      final bounded = _canStart(units, i);
+      if (!bounded && !_possible(units, i, false)) continue;
+      final m = _Matcher(text, units, i)..walk(_inside, i, 0, const _State(), 0);
+      if (bounded) m.walk(_root, i, 0, const _State(), 0);
       final e = m.best, b = m.to;
       if (e == null) continue;
       spans ??= _allowed(text, units);
@@ -292,7 +453,10 @@ class Mohazab {
       if (firstOnly) return [_Hit(i, b, e)];
       if (out.isNotEmpty && i < out.last.b) {
         out.last.b = math.max(out.last.b, b);
-        out.last.severity = math.max(out.last.severity, e.severity);
+        if (e.severity > out.last.severity) {
+          out.last.severity = e.severity;
+          out.last.category = e.category;
+        }
       } else {
         out.add(_Hit(i, b, e));
       }
@@ -361,8 +525,11 @@ class Mohazab {
 }
 
 class _Hit {
-  _Hit(this.a, this.b, this.e) : severity = e.severity;
+  _Hit(this.a, this.b, this.e)
+      : severity = e.severity,
+        category = e.category;
   final int a;
+  String category;
   int b, severity;
   final _Entry e;
 }
@@ -390,10 +557,10 @@ class _State {
 }
 
 class _Matcher {
-  _Matcher(this.text, this.u, this.from, this.min);
+  _Matcher(this.text, this.u, this.from);
   final String text;
   final List<_Unit> u;
-  final int from, min;
+  final int from;
   int to = 0;
   _Entry? best;
 
@@ -418,7 +585,6 @@ class _Matcher {
   }
 
   void _accept(_Entry e, int to, _State st) {
-    if (e.severity < min) return;
     final b = best;
     if (b != null &&
         (to < this.to ||

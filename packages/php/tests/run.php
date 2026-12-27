@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-foreach (['Node', 'MatchResult', 'Mohazab'] as $class) {
+foreach (['Node', 'State', 'MatchResult', 'Mohazab', 'Score'] as $class) {
     require __DIR__ . "/../src/$class.php";
 }
 
@@ -19,7 +19,16 @@ $same = static function (mixed $got, mixed $want, string $what) use (&$failed): 
 $f = new Mohazab();
 $cases = json_decode((string) file_get_contents(__DIR__ . '/../../../spec/conformance.json'), true, 512, JSON_THROW_ON_ERROR);
 foreach ($cases as [$text, $want]) {
-    $same(array_map(static fn ($m) => [$m->word, $m->match, $m->language, $m->severity], $f->find($text)), $want, $text);
+    $same(array_map(static fn ($m) => [$m->word, $m->match, $m->language, $m->severity, $m->category, $m->directed], $f->find($text)), $want, $text);
+}
+$spec = static fn (string $name): array => json_decode((string) file_get_contents(__DIR__ . "/../../../spec/$name.json"), true, 512, JSON_THROW_ON_ERROR);
+foreach ($spec('options') as [$options, $text, $want, $masked]) {
+    $g = new Mohazab(...$options);
+    $same([array_map(static fn ($m) => [$m->word, $m->match, $m->language, $m->severity, $m->category, $m->directed], $g->find($text)),
+        $g->censor($text)], [$want, $masked], json_encode($options) . " $text");
+}
+foreach ($spec('scores') as [$text, $want]) {
+    $same(abs(\Mohazab\Score::of($text) - $want) < 1e-3, true, "score $text");
 }
 $same((new Mohazab(languages: ['ar']))->check('fuck'), false, 'languages');
 $same((new Mohazab(languages: ['tr']))->check('bok'), true, 'explicit-only word');

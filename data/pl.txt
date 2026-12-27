@@ -1,4 +1,5 @@
 name: Polish
+address: ty ci ciebie cie wy jestes
 [3]
 chujni*
 odjeb*

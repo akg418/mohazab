@@ -1,8 +1,13 @@
+/** What kind of offence. `custom` = a word you added. */
+export type Category = 'hate' | 'religion' | 'threat' | 'sexual' | 'vulgar' | 'insult' | 'custom';
 export interface Match {
   word: string;
   match: string;
   language: string;
   severity: 1 | 2 | 3;
+  category: Category;
+  /** A second-person word (you, يا, tú) is next to it. False for languages without such a list. */
+  directed: boolean;
   start: number;
   end: number;
 }
@@ -21,6 +26,10 @@ export interface Options {
   maskStyle?: 'full' | 'first' | 'edges' | 'vowels' | 'grawlix';
   /** Accept words written with the exact vocalisation they have in the Quran. Default false. */
   quran?: boolean;
+  /** Only flag these kinds. Your own words are always flagged. Default: all. */
+  categories?: Exclude<Category, 'custom'>[];
+  /** Read through tags and character references: `id<b>i</b>ot`, `idi&#111;t`. Default false. */
+  html?: boolean;
 }
 export type Mask = string | ((match: Match) => string);
 export class Mohazab {
@@ -31,6 +40,7 @@ export class Mohazab {
   find(text: string | null | undefined): Match[];
   censor(text: string | null | undefined, mask?: Mask): string;
 }
+export const categories: Exclude<Category, 'custom'>[];
 export const languages: { code: string; name: string }[];
 export function check(text: string | null | undefined): boolean;
 export function find(text: string | null | undefined): Match[];

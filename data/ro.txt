@@ -1,4 +1,5 @@
 name: Romanian
+address: tu te esti voi
 [3]
 =curvă
 {esti o,o} curva
