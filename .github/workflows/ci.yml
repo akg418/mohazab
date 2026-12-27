@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '${{ matrix.python }}' }
-      - run: python -m unittest discover -s tests
+      - run: pip install django pydantic && python -m unittest discover -s tests
         working-directory: packages/python
   go:
     runs-on: ubuntu-latest

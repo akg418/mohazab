@@ -443,24 +443,25 @@ next:
 }
 
 // Censor masks every match.
-func (f *Filter) Censor(text string) string {
-	return f.Replace(text, func(m Match) string {
-		if f.style != "grawlix" && utf8.RuneCountInString(f.mask) != 1 {
-			return f.mask
+func (f *Filter) Censor(text string) string { return f.Replace(text, f.Mask) }
+
+// Mask returns what Censor puts in place of m.
+func (f *Filter) Mask(m Match) string {
+	if f.style != "grawlix" && utf8.RuneCountInString(f.mask) != 1 {
+		return f.mask
+	}
+	var b strings.Builder
+	chars := []rune(m.Match)
+	for i, c := range chars {
+		if f.style == "grawlix" {
+			b.WriteByte(grawlix[i%len(grawlix)])
+		} else if f.hides(i, len(chars), c) {
+			b.WriteString(f.mask)
+		} else {
+			b.WriteRune(c)
 		}
-		var b strings.Builder
-		chars := []rune(m.Match)
-		for i, c := range chars {
-			if f.style == "grawlix" {
-				b.WriteByte(grawlix[i%len(grawlix)])
-			} else if f.hides(i, len(chars), c) {
-				b.WriteString(f.mask)
-			} else {
-				b.WriteRune(c)
-			}
-		}
-		return b.String()
-	})
+	}
+	return b.String()
 }
 
 func (f *Filter) hides(i, n int, c rune) bool {

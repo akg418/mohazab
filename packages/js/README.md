@@ -21,8 +21,8 @@ censor('what an idiot');     // 'what an *****'
 | React, React Native | same | `useMohazab(text)` from `mohazab/react` |
 | Vue, Nuxt | same | `useMohazab(ref)` from `mohazab/vue` |
 | Python | `pip install mohazab` | `from mohazab import check` |
-| Django | same | `validators=[validate_clean]` from `mohazab.contrib.django` |
-| FastAPI, Pydantic | same | `comment: CleanStr` from `mohazab.contrib.pydantic` |
+| Django | same | `validators=[validate_clean]` or `[CleanValidator(min_severity=2)]` from `mohazab.contrib.django` |
+| FastAPI, Pydantic | same | `comment: CleanStr` or `Clean = clean_str(min_severity=2)` from `mohazab.contrib.pydantic` |
 | PHP | `composer require mohazab/mohazab` | `(new Mohazab\Mohazab())->check($text)` |
 | Laravel | same | `'comment' => [new Mohazab\Laravel\Clean()]` |
 | Dart, Flutter | `dart pub add mohazab` | `TextFormField(validator: Mohazab.instance.validator('Be nice'))` |
@@ -103,6 +103,22 @@ Examples here are mild on purpose. Files in `data/`, `spec/` and `benchmark/` co
 
 On 823 attacks written without seeing the results, the build of that day caught 81% and wrongly flagged 2.3% of 526 tricky innocent sentences. The misses were then fixed and added to the test suite, so expect a rate nearer 81% than 100% on new, deliberate evasion.
 
+### Public Arabic datasets
+
+Measured with `languages: ['ar', 'en'], minSeverity: 2` on labelled social media posts.
+
+| Dataset | Posts | Precision | Recall | Clean posts flagged |
+|---|---|---|---|---|
+| [Egyptian](https://huggingface.co/datasets/IbrahimAmin/egyptian-arabic-hate-speech) | 8,168 | 99.7% | 28.8% | 0.2% |
+| [Levantine (L-HSAB)](https://huggingface.co/datasets/arbml/L_HSAB) | 5,745 | 98.7% | 25.1% | 0.2% |
+| [Tunisian (T-HSAB)](https://github.com/Hala-Mulki/T-HSAB-A-Tunisian-Hate-Speech-and-Abusive-Dataset) | 5,964 | 93.9% | 38.4% | 1.4% |
+| [Moroccan (OMCD)](https://huggingface.co/datasets/asas-ai/Moroccan_Darija_Offensive_Language_Detection_Dataset) | 16,490 | 99.2% | 51.0% | 0.3% |
+| [Algerian (DziriOFN)](https://github.com/xprogramer/DziriOFN) | 7,110 | 97.7% | 6.8% | 0.1% |
+| [Algerian Arabizi](https://github.com/Imene1/Arabizi-offensive-language) | 4,201 | 91.7% | 17.9% | 0.7% |
+| [Mixed (OffensEval 2020)](https://huggingface.co/datasets/khalidalt/offenseval_2020_ar) | 7,811 | 96.2% | 34.3% | 0.3% |
+
+Recall is low because these labels also cover hate and hostility that contain no swear word, which a word filter cannot see. We took vocabulary and false positives from these same datasets, so expect somewhat lower results on unseen text.
+
 ## Coverage
 
 Entries per language, after expanding spelling variants. No list has had a full native-speaker review yet: [help is welcome](https://github.com/akg418/mohazab/blob/main/CONTRIBUTING.md).
@@ -116,7 +132,7 @@ Entries per language, after expanding spelling variants. No list has had a full 
 
 ## Limits
 
-- It is slower than simpler filters: about 3 MB/s in Node on normal text, and up to about 45 µs per character on hostile input such as `***a***a`. Time grows linearly. Cap the length of untrusted text before calling `check` yourself. The Express, Django, Pydantic and Laravel adapters reject very long text, and the HTTP server stops at 256 KB.
+- It is slower than simpler filters: about 3 MB/s in Node on normal text, and up to about 45 µs per character on hostile input such as `***a***a`. Time grows linearly. Cap the length of untrusted text before calling `check` yourself. The Express, Django, Pydantic and Laravel adapters reject very long text, and the HTTP server answers 413 above `-max-length` (20,000 characters by default).
 
 - Word matching has no understanding of context or intent. Use human review or a model for harassment, threats and sarcasm.
 - Some words have an innocent twin that only context can separate, such as an Arabizi insult that also means "wedding" in some dialects. Use `allow` if it matters to you.

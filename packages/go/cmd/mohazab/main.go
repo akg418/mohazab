@@ -4,6 +4,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -12,6 +13,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	mohazab "github.com/akg418/mohazab/packages/go"
 )
@@ -21,6 +23,7 @@ func main() {
 	min := flag.Int("min-severity", 1, "1 mild, 2 strong, 3 severe")
 	quran := flag.Bool("quran", false, "accept words with their exact Quranic vocalisation")
 	style := flag.String("mask-style", "full", "full, first, edges, vowels or grawlix")
+	maxLen := flag.Int("max-length", 20000, "serve: most characters per request; longer text gets 413")
 	addr := flag.String("addr", ":8080", "listen address for serve")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "usage: mohazab [flags] check|censor|serve [text]\nText is read from stdin when omitted. check exits 1 on profanity.")
@@ -58,7 +61,7 @@ func main() {
 		fmt.Print(f.Censor(text()))
 	case "serve":
 		log.Printf("listening on %s", *addr)
-		srv := &http.Server{Addr: *addr, Handler: handler(f), ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second}
+		srv := &http.Server{Addr: *addr, Handler: handler(f, *maxLen), ReadTimeout: 10 * time.Second, WriteTimeout: 30 * time.Second}
 		log.Fatal(srv.ListenAndServe())
 	default:
 		flag.Usage()
@@ -71,23 +74,36 @@ func fail(err error) {
 	os.Exit(2)
 }
 
-func handler(f *mohazab.Filter) http.Handler {
+func handler(f *mohazab.Filter, maxLen int) http.Handler {
 	mux := http.NewServeMux()
+	limit := max(1<<16, int64(maxLen)*12) // a JSON \\u escaped character takes up to 12 bytes
 	reply := func(w http.ResponseWriter, v any) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(v)
 	}
+	tooLong := func(w http.ResponseWriter) {
+		http.Error(w, fmt.Sprintf(`{"error":"text is longer than %d characters"}`, maxLen), http.StatusRequestEntityTooLarge)
+	}
 	mux.HandleFunc("POST /check", func(w http.ResponseWriter, r *http.Request) {
 		var in struct{ Text string }
-		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<18)).Decode(&in); err != nil {
-			http.Error(w, `{"error":"expected JSON {\"text\": \"...\"} up to 256 KB"}`, http.StatusBadRequest)
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit)).Decode(&in); err != nil {
+			if tooBig := new(http.MaxBytesError); errors.As(err, &tooBig) {
+				tooLong(w)
+				return
+			}
+			http.Error(w, `{"error":"expected JSON {\"text\": \"...\"}"}`, http.StatusBadRequest)
 			return
 		}
-		matches := f.Find(in.Text)
-		if matches == nil {
-			matches = []mohazab.Match{}
+		if utf8.RuneCountInString(in.Text) > maxLen {
+			tooLong(w)
+			return
 		}
-		reply(w, map[string]any{"profane": len(matches) > 0, "censored": f.Censor(in.Text), "matches": matches})
+		matches := []mohazab.Match{}
+		censored := f.Replace(in.Text, func(m mohazab.Match) string {
+			matches = append(matches, m)
+			return f.Mask(m)
+		})
+		reply(w, map[string]any{"profane": len(matches) > 0, "censored": censored, "matches": matches})
 	})
 	mux.HandleFunc("GET /languages", func(w http.ResponseWriter, _ *http.Request) { reply(w, mohazab.Languages()) })
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { reply(w, map[string]bool{"ok": true}) })
