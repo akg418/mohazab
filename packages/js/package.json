@@ -1,6 +1,6 @@
 {
   "name": "mohazab",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Multilingual, evasion-resistant profanity filter. 50 languages, strong Arabic and Arabizi support, zero dependencies.",
   "keywords": ["profanity", "filter", "moderation", "bad-words", "censor", "arabic", "arabizi", "i18n", "react", "vue", "express"],
   "license": "MIT",
