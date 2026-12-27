@@ -29,7 +29,7 @@ censor('what an idiot');     // 'what an *****'
 | Go | `go get github.com/akg418/mohazab/packages/go` | `mohazab.Check(text)` |
 | Anything else | `docker run -p 8080:8080 ghcr.io/akg418/mohazab` | `POST /check {"text": "..."}` |
 
-> **Status:** 0.1.0 is not on the registries yet. Until then, install from this repository.
+> If a registry does not list `mohazab` yet, install from this repository.
 
 ## API
 
