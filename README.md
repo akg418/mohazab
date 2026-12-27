@@ -59,7 +59,7 @@ const filter = new Mohazab({ languages: ['ar', 'en'], minSeverity: 2 });
 
 Log matches without blocking for a week or two, add your false positives to `allow`, then enforce. Do not ban users automatically on a match alone.
 
-The Express middleware skips passwords, tokens and similar keys. Pass `fields` to check only the ones you want.
+The Express middleware never checks keys that look like passwords, tokens, secrets or API keys, and reports nothing about them. List such a key in `fields` to check it; `fields` also limits checking to the keys you name. Bodies with more than `maxLength` (20,000) characters to check get a 413.
 
 ### Quran mode
 
@@ -110,13 +110,13 @@ Entries per language, after expanding spelling variants. No list has had a full 
 | Level | Languages |
 |---|---|
 | Deep (300+) | `ar`, `en` |
-| Medium (60 to 299) | `hi`, `ru`, `es`, `fr`, `fa`, `zh`, `de`, `tr`, `pl`, `ko`, `pt`, `it`, `hr` |
-| Basic (25 to 59) | `el`, `ja`, `id`, `cs`, `bn`, `ur`, `uk`, `hu`, `ro`, `he`, `nl`, `sv`, `fil`, `vi`, `bg`, `fi`, `no` |
-| Starter (under 25) | `sk`, `ta`, `lt`, `ms`, `pa`, `th`, `da`, `sw`, `mr`, `sq`, `te`, `az`, `ca`, `et`, `hy`, `ka`, `lv`, `am` |
+| Medium (60 to 299) | `ru`, `hi`, `zh`, `fa`, `fr`, `es`, `de`, `tr`, `ko`, `pl`, `pt`, `ur`, `it`, `el`, `id`, `hr` |
+| Basic (25 to 59) | `uk`, `ja`, `cs`, `bn`, `he`, `ro`, `hu`, `fil`, `nl`, `sv`, `vi`, `bg`, `th`, `no`, `fi` |
+| Starter (under 25) | `ta`, `sk`, `da`, `ms`, `lt`, `pa`, `sw`, `mr`, `te`, `sq`, `az`, `ca`, `et`, `lv`, `ka`, `hy`, `am` |
 
 ## Limits
 
-- It is slower than simpler filters: about 3 MB/s in Node on normal text, and up to about 45 µs per character on hostile input such as `***a***a`. Time grows linearly. Cap the length of untrusted text (the HTTP server stops at 256 KB).
+- It is slower than simpler filters: about 3 MB/s in Node on normal text, and up to about 45 µs per character on hostile input such as `***a***a`. Time grows linearly. Cap the length of untrusted text before calling `check` yourself. The Express, Django, Pydantic and Laravel adapters reject very long text, and the HTTP server stops at 256 KB.
 
 - Word matching has no understanding of context or intent. Use human review or a model for harassment, threats and sarcasm.
 - Some words have an innocent twin that only context can separate, such as an Arabizi insult that also means "wedding" in some dialects. Use `allow` if it matters to you.

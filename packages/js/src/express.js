@@ -1,17 +1,22 @@
 import { Mohazab } from './index.js';
 
 // Values under these keys are never read or changed unless listed in `fields`.
-const SENSITIVE = /pass(word|wd|phrase|code)?$|^pwd$|secret|token|otp$|^pin$|api_?-?key|credential|signature|authorization/i;
+const SENSITIVE = /pass(word|wd|phrase|code)?$|^pwd$|(secret|token)s?([_-]?(key|id|value|hash))?$|otp$|^pin$|(api|secret|private|access)[_-]?key|credentials?$|authorization$/i;
+// A `signature` is either opaque data (kept as is) or a forum signature (checked).
+const OPAQUE = /^[\w+/=.:;,%-]{16,}$/;
 
-/** Express / Connect middleware for parsed JSON bodies. mode: 'reject' (422) or 'censor'. */
-export function mohazab({ mode = 'reject', fields, filter, ...options } = {}) {
+/** Express / Connect middleware for parsed JSON bodies. mode: 'reject' (422) or 'censor'.
+ *  A body with more than `maxLength` characters to check gets 413: matching costs CPU time. */
+export function mohazab({ mode = 'reject', fields, filter, maxLength = 20000, ...options } = {}) {
   const f = filter ?? new Mohazab(options);
   const wanted = (key) => !fields || fields.includes(key);
   return (req, res, next) => {
     const bad = new Set();
+    let left = maxLength;
     const visit = (value, key, active) => {
       if (typeof value === 'string') {
-        if (!active || !f.check(value)) return value;
+        if (!active || (/signature$/i.test(key) && OPAQUE.test(value))) return value;
+        if ((left -= value.length) < 0 || !f.check(value)) return value;
         bad.add(key);
         return mode === 'censor' ? f.censor(value) : value;
       }
@@ -26,11 +31,13 @@ export function mohazab({ mode = 'reject', fields, filter, ...options } = {}) {
       return value;
     };
     if (req.body !== undefined) req.body = visit(req.body, 'body', !fields);
-    if (bad.size && mode === 'reject') {
-      res.statusCode = 422;
+    const fail = (status, error) => {
+      res.statusCode = status;
       res.setHeader('Content-Type', 'application/json');
-      return res.end(JSON.stringify({ error: 'profanity', fields: [...bad] }));
-    }
+      res.end(JSON.stringify(error));
+    };
+    if (left < 0) return fail(413, { error: 'too_long', maxLength });
+    if (bad.size && mode === 'reject') return fail(422, { error: 'profanity', fields: [...bad] });
     next();
   };
 }

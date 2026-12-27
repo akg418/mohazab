@@ -53,4 +53,10 @@ test('express middleware', () => {
   assert.deepEqual(run({ mode: 'censor' }, structuredClone(secrets)).req.body, secrets);
   assert.equal(run({}, structuredClone(secrets)).nexted, true);
   assert.equal(run({ mode: 'censor' }, { passage: 'shit' }).req.body.passage, '****');
+  assert.deepEqual(run({}, { signature: 'you shit', secretary: 'shit' }).res.statusCode, 422);
+  assert.equal(run({}, { secretary: 'shit' }).res.statusCode, 422);
+  assert.equal(run({}, { signature: 'sha256=shit0123456789abcdef' }).nexted, true);
+  assert.equal(run({}, { a: 'a*'.repeat(6000), b: ['a*'.repeat(6000)] }).res.statusCode, 413);
+  assert.equal(run({ mode: 'censor', maxLength: 5 }, { a: 'hello!' }).res.statusCode, 413);
+  assert.equal(run({ fields: ['title'] }, { title: 'hi', a: 'x'.repeat(30000) }).nexted, true);
 });
