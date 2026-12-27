@@ -178,7 +178,7 @@ Entries per language, after expanding spelling variants. No list has had a full 
 - Speed in Node: 8 to 9 million characters per second on real posts, 20 on plain repeated text, and up to about 45 µs per character on hostile input such as `***a***a`. Time grows linearly. Cap the length of untrusted text before calling `check` yourself. The Express, Django, Pydantic and Laravel adapters reject very long text, and the HTTP server answers 413 above `-max-length` (20,000 characters by default).
 
 - Word matching has no understanding of context or intent. Use human review or a model for harassment, threats and sarcasm.
-- Some words have an innocent twin that only context can separate, such as an Arabizi insult that also means "wedding" in some dialects. Use `allow` if it matters to you.
+- Some words have an innocent twin that only context can separate, such as Arabizi `3ars` (also "wedding" in some dialects). Use `allow` if it matters to you.
 - Always check on the server. Client-side checks are only for UX.
 
 ## How it works

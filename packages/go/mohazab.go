@@ -884,7 +884,7 @@ func (m *matcher) rightOK(e *entry, to int, plain bool) bool {
 }
 
 // repeated returns where the word ends if it is only written again and again
-// or 0. Runs count as one letter, and a word that ends as
+// (idiotidiot, احااحا), or 0. Runs count as one letter, and a word that ends as
 // it begins may share that letter.
 func (m *matcher) repeated(to int) int {
 	var word []rune
