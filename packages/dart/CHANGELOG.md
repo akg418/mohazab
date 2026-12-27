@@ -1,6 +1,6 @@
-## Unreleased
+## 0.2.2
 
-- A word glued to itself is caught.
+- A word glued to itself is caught, even if the last repeat is cut short.
 - Masking now covers a vowel mark or tatweel at the end of a word.
 - More Sudanese and Gulf insults.
 

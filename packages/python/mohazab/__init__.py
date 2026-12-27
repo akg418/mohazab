@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Optional, Union
 
 __all__ = ["Mohazab", "Match", "check", "find", "censor", "languages", "categories"]
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 
 _DATA = json.loads(Path(__file__).with_name("data.json").read_text("utf-8"))
 _SPACE = " "
