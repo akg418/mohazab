@@ -433,11 +433,29 @@ class Mohazab:
                 if _edge(units, to + k - 1, to + k) and "".join(u.c for u in units[to:to + k]) in e.suf: return True
             return False
 
+        def repeated(to):
+            """Where the word ends if it is only written again and again, or 0."""
+            word = []  # runs count as one letter, and a word that ends as it begins may share that letter
+            for u in units[start:to]:
+                if not word or u.c != word[-1]: word.append(u.c)
+            last = len(word) - 1
+            if last < 2: return 0
+            period, i = last if word[0] == word[last] else last + 1, last
+            while not _edge(units, to - 1, to):
+                if units[to].c != units[to - 1].c:
+                    i += 1
+                    if units[to].c != word[i % period]: return 0
+                to += 1
+            return to if i > last and (i - last) % period == 0 else 0
+
+        def worse(e, to):
+            if not best: return False
+            _, b, o = best
+            return to < b or (to == b and (e.severity < o.severity or (e.severity == o.severity and e.order >= o.order)))
+
         def accept(e, to, st):
             nonlocal best
-            if best:
-                _, b, o = best
-                if to < b or (to == b and (e.severity < o.severity or (e.severity == o.severity and e.order >= o.order))): return
+            if worse(e, to): return
             if e.strict is not None and _slice(text, units, start, to) != e.strict: return
             native, digits, wild, seps, seg, blank, multi, short, letters, edge_d, last_d, last_w, head, hops = st
             if units[to - 1].c == "!" or (seps and not seg): return
@@ -451,7 +469,9 @@ class Mohazab:
                 if e.len < (2 if e.cjk and not blank else 3): return
             loose = seps > 0 and not e.cjk
             if (e.left or loose or wild) and not left_ok(e, loose): return
-            if (e.right or loose) and not right_ok(e, to, loose): return
+            if (e.right or loose) and not right_ok(e, to, loose):
+                to = 0 if seps or wild or e.len < 3 else repeated(to)
+                if not to or worse(e, to): return
             best = (start, to, e)
 
         def walk(node, i, last, st, depth):

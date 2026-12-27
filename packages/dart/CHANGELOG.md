@@ -1,5 +1,6 @@
 ## Unreleased
 
+- A word glued to itself is caught.
 - Masking now covers a vowel mark or tatweel at the end of a word.
 - More Sudanese and Gulf insults.
 

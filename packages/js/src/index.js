@@ -451,9 +451,23 @@ export class Mohazab {
       }
       return false;
     };
+    // Where the word ends if it is only written again and again, or 0.
+    // Runs count as one letter, and a word that ends as it begins may share that letter.
+    const repeated = (to) => {
+      const word = [];
+      for (let k = from; k < to; k++) if (units[k].c !== word[word.length - 1]) word.push(units[k].c);
+      const last = word.length - 1, period = word[0] === word[last] ? last : last + 1;
+      if (last < 2) return 0;
+      let i = last, k = to;
+      for (; !edge(units, k - 1, k); k++) {
+        if (units[k].c !== units[k - 1].c && units[k].c !== word[++i % period]) return 0;
+      }
+      return i > last && (i - last) % period === 0 ? k : 0;
+    };
+    const worse = (e, to) => best && (to < best.b || (to === best.b && (e.severity < best.entry.severity
+      || (e.severity === best.entry.severity && e.order >= best.entry.order))));
     const accept = (e, to, st) => {
-      if (best && (to < best.b || (to === best.b && (e.severity < best.entry.severity
-        || (e.severity === best.entry.severity && e.order >= best.entry.order))))) return;
+      if (worse(e, to)) return;
       if (e.strict !== null) {
         if (slice(text, units, from, to) !== e.strict) return;
       }
@@ -470,7 +484,10 @@ export class Mohazab {
       }
       const loose = st.seps > 0 && !e.cjk;
       if ((e.left || loose || st.wild) && !leftOk(e, loose)) return;
-      if ((e.right || loose) && !rightOk(e, to, loose)) return;
+      if ((e.right || loose) && !rightOk(e, to, loose)) {
+        to = st.seps || st.wild || e.len < 3 ? 0 : repeated(to);
+        if (!to || worse(e, to)) return;
+      }
       best = { a: from, b: to, entry: e };
     };
 

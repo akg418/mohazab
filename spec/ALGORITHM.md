@@ -16,7 +16,7 @@ The JavaScript package is the reference. Every port must produce the results in 
    - a word of 3 letters or fewer starts or ends with a digit, or is stretched by one letter;
    - masked words need severity 2+, 4+ letters, and real first and last letters;
    - separated letters must stand alone (`c r a p`), be joined by punctuation without spaces (`cr.ap`), or be a severe word of 5+ letters split once by a space; always bounded on both sides.
-5. **Boundaries.** Whole words need a boundary on both sides: a separator, a digit/letter change, a script change or `camelCase`. The language's known prefixes and suffixes may sit between (`ال`, `و`, plural `s`).
+5. **Boundaries.** Whole words need a boundary on both sides: a separator, a digit/letter change, a script change or `camelCase`. The language's known prefixes and suffixes may sit between (`ال`, `و`, plural `s`). A word of 3+ letters may also be followed only by itself; the match then covers every repeat.
 6. **Choose.** Per start position: longest, then most severe, then first listed. Matches inside an `allow` entry are dropped, as are words in `quran-words.txt` form when Quran mode is on; overlapping matches are merged and take the severity and category of the most severe.
 7. **Direct.** `directed` is true when a word from the language's `address:` list is among the 3 words before the match, the 2 after, or inside it. The look stops at a word or gap of more than 8 characters.
 

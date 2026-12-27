@@ -594,13 +594,32 @@ class _Matcher {
     return false;
   }
 
-  void _accept(_Entry e, int to, _State st) {
-    final b = best;
-    if (b != null &&
-        (to < this.to ||
-            to == this.to && (e.severity < b.severity || e.severity == b.severity && e.order >= b.order))) {
-      return;
+  /// Where the word ends if it is only written again and again, or 0.
+  /// Runs count as one letter, and a word that ends as it begins may share that letter.
+  int _repeated(int to) {
+    final word = <int>[];
+    for (var k = from; k < to; k++) {
+      if (word.isEmpty || u[k].c != word.last) word.add(u[k].c);
     }
+    final last = word.length - 1;
+    if (last < 2) return 0;
+    final period = word.first == word.last ? last : last + 1;
+    var i = last;
+    for (; !_edge(u, to - 1, to); to++) {
+      if (u[to].c != u[to - 1].c && u[to].c != word[++i % period]) return 0;
+    }
+    return i > last && (i - last) % period == 0 ? to : 0;
+  }
+
+  bool _worse(_Entry e, int to) {
+    final b = best;
+    return b != null &&
+        (to < this.to ||
+            to == this.to && (e.severity < b.severity || e.severity == b.severity && e.order >= b.order));
+  }
+
+  void _accept(_Entry e, int to, _State st) {
+    if (_worse(e, to)) return;
     if (e.strict != null && _sliceText(text, u, from, to) != e.strict) return;
     if (u[to - 1].c == 33 || st.seps > 0 && st.seg == 0) return;
     if (st.native < 1 || st.digits > 0 && st.native < 2) return;
@@ -617,7 +636,10 @@ class _Matcher {
     }
     final loose = st.seps > 0 && !e.cjk;
     if ((e.left || loose || st.wild > 0) && !_leftOk(e, loose)) return;
-    if ((e.right || loose) && !_rightOk(e, to, loose)) return;
+    if ((e.right || loose) && !_rightOk(e, to, loose)) {
+      to = st.seps > 0 || st.wild > 0 || e.len < 3 ? 0 : _repeated(to);
+      if (to == 0 || _worse(e, to)) return;
+    }
     best = e;
     this.to = to;
   }

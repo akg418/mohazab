@@ -883,8 +883,44 @@ func (m *matcher) rightOK(e *entry, to int, plain bool) bool {
 	return false
 }
 
+// repeated returns where the word ends if it is only written again and again
+// or 0. Runs count as one letter, and a word that ends as
+// it begins may share that letter.
+func (m *matcher) repeated(to int) int {
+	var word []rune
+	for k := m.from; k < to; k++ {
+		if c := m.u[k].c; len(word) == 0 || c != word[len(word)-1] {
+			word = append(word, c)
+		}
+	}
+	last := len(word) - 1
+	if last < 2 {
+		return 0
+	}
+	period, i := last+1, last
+	if word[0] == word[last] {
+		period = last
+	}
+	for ; !edge(m.u, to-1, to); to++ {
+		if m.u[to].c != m.u[to-1].c {
+			if i++; m.u[to].c != word[i%period] {
+				return 0
+			}
+		}
+	}
+	if i > last && (i-last)%period == 0 {
+		return to
+	}
+	return 0
+}
+
+func (m *matcher) worse(e *entry, to int) bool {
+	b := m.best
+	return b != nil && (to < m.to || to == m.to && (e.severity < b.severity || e.severity == b.severity && e.order >= b.order))
+}
+
 func (m *matcher) accept(e *entry, to int, st *state) {
-	if b := m.best; b != nil && (to < m.to || to == m.to && (e.severity < b.severity || e.severity == b.severity && e.order >= b.order)) {
+	if m.worse(e, to) {
 		return
 	}
 	if e.exact && slice(m.text, m.u, m.from, to) != e.strict {
@@ -917,7 +953,12 @@ func (m *matcher) accept(e *entry, to int, st *state) {
 		return
 	}
 	if (e.right || loose) && !m.rightOK(e, to, loose) {
-		return
+		if st.seps > 0 || st.wild > 0 || e.len < 3 {
+			return
+		}
+		if to = m.repeated(to); to == 0 || m.worse(e, to) {
+			return
+		}
 	}
 	m.best, m.to = e, to
 }

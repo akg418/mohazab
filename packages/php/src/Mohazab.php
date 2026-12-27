@@ -699,17 +699,49 @@ final class Mohazab
     }
 
     /**
+     * Where the word ends if it is only written again and again, or 0.
+     * Runs count as one letter, and a word that ends as it begins may share that letter.
+     */
+    private function repeated(int $to): int
+    {
+        $word = [];
+        for ($k = $this->from; $k < $to; $k++) {
+            if (!$word || $this->units[$k]['c'] !== end($word)) {
+                $word[] = $this->units[$k]['c'];
+            }
+        }
+        $last = $i = count($word) - 1;
+        if ($last < 2) {
+            return 0;
+        }
+        $period = $word[0] === $word[$last] ? $last : $last + 1;
+        for (; !$this->edge($to - 1, $to); $to++) {
+            if ($this->units[$to]['c'] !== $this->units[$to - 1]['c'] && $this->units[$to]['c'] !== $word[++$i % $period]) {
+                return 0;
+            }
+        }
+        return $i > $last && ($i - $last) % $period === 0 ? $to : 0;
+    }
+
+    /** @param array<string, mixed> $e */
+    private function worse(array $e, int $to): bool
+    {
+        if (!$this->best) {
+            return false;
+        }
+        [$b, $o] = $this->best;
+        return $to < $b || ($to === $b && ($e['severity'] < $o['severity']
+            || ($e['severity'] === $o['severity'] && $e['order'] >= $o['order'])));
+    }
+
+    /**
      * @param array<string, mixed> $e
      * @param array<string, int|bool> $st
      */
     private function accept(array $e, int $to, array $st): void
     {
-        if ($this->best) {
-            [$b, $o] = $this->best;
-            if ($to < $b || ($to === $b && ($e['severity'] < $o['severity']
-                || ($e['severity'] === $o['severity'] && $e['order'] >= $o['order'])))) {
-                return;
-            }
+        if ($this->worse($e, $to)) {
+            return;
         }
         if ($e['strict'] !== null && $this->slice($this->from, $to) !== $e['strict']) {
             return;
@@ -741,7 +773,10 @@ final class Mohazab
             return;
         }
         if (($e['right'] || $loose) && !$this->rightOk($e, $to, $loose)) {
-            return;
+            $to = $st['seps'] || $st['wild'] || $e['len'] < 3 ? 0 : $this->repeated($to);
+            if (!$to || $this->worse($e, $to)) {
+                return;
+            }
         }
         $this->best = [$to, $e];
     }
