@@ -19,8 +19,8 @@ const space = ' '
 
 const (
 	strongWild = "*#@^&%×○〇●"
-	weakWild   = "_-•.'’"  // one vowel only, unless doubled: b-stard, b--tard
-	inner      = "#(<{|" // stand for a letter only inside a word
+	weakWild   = "_-•.'’" // one vowel only, unless doubled: b-stard, b--tard
+	inner      = "#(<{|"  // stand for a letter only inside a word
 	grawlix    = "@#$%&!"
 	maxWild    = 3 // these two keep hostile input linear
 	maxHops    = 3
